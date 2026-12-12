@@ -1944,6 +1944,7 @@ settings document cannot be recovered without replacing the canonical draft.
 > - !check [web-tests](../../../tests/store/settingsJsonEditor.test.ts)
 >   - !case `opens one virtual settings document and focuses duplicates while retaining edits and history`
 >   - !case `saves a baseline diff through the settings owner and preserves unrelated current preferences`
+>   - !case `includes navigation depth in JSON snapshots and checks its original value on save`
 >   - !case `keeps rejected owner validation drafts and permits correction and retry`
 >   - !case `coalesces saves and keeps typing during a pending save dirty against its submitted baseline`
 >   - !case `uses the committed normalization before a later optimistic edit overlays the settings store`

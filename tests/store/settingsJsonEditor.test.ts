@@ -88,6 +88,28 @@ it("saves a baseline diff through the settings owner and preserves unrelated cur
   expect(api.localWriteText).not.toHaveBeenCalled();
 });
 
+it("includes navigation depth in JSON snapshots and checks its original value on save", async () => {
+  useWorkspace.getState().openSettingsEditor();
+  expect(JSON.parse(entry().content).settingsNavigationDepth).toBe("2");
+  edit({ settingsNavigationDepth: "full" });
+  saved = { ...saved, theme: "light" };
+  useSettings.getState().applyRemote(saved);
+  expect(await state().save(id)).toBe(true);
+  expect(api.updateSettings).toHaveBeenLastCalledWith(
+    { settingsNavigationDepth: "full" },
+    { settingsNavigationDepth: "2" },
+  );
+  expect(saved.settingsNavigationDepth).toBe("full");
+  expect(saved.theme).toBe("light");
+  edit({ settingsNavigationDepth: "1" });
+  saved = { ...saved, settingsNavigationDepth: "3" };
+  useSettings.getState().applyRemote(saved);
+  expect(await state().save(id)).toBe(false);
+  expect(entry().saveConflict).toBe(true);
+  expect(JSON.parse(entry().content).settingsNavigationDepth).toBe("1");
+  expect(saved.settingsNavigationDepth).toBe("3");
+});
+
 it.each([
   ["{", "jsonInvalid"],
   ["[]", "jsonObjectRequired"],

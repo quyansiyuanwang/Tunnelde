@@ -71,7 +71,9 @@ Sections are level 1. Plugin names and management partitions are level 2, plugin
 configuration groups are level 3, and nested management targets retain their true
 levels. The closest visible ancestor is the sole active navigation entry when a
 selected destination exceeds the depth. Content and configuration selection remain
-accessible through the body and search at every depth.
+accessible through the body and search at every depth. Changing depth or locale
+retains the selected destination and dirty configuration draft. Revealed navigation
+entries use localized labels and preserve repeated local scrolling.
 
 Native persistence, portable profiles and the experimental plugin public preference
 schema carry this field. Legacy profiles use depth `2`. Settings windows consume the
@@ -88,6 +90,9 @@ keeps its published field set through its own schema and snapshot projection.
 >   - !case `defaults to two levels and keeps deep content available with one navigation level`
 >   - !case `places plugins and management at level two and restores the closest visible active ancestor`
 >   - !case `edits all four navigation depth choices through the General preference owner`
+>
+> - !check [web-tests](../../../tests/features/SettingsPluginNavigation.test.tsx)
+>   - !case `retains localized deferred destinations and drafts across navigation depth changes`
 >
 > - !check [web-tests](../../../tests/features/SettingsNavigation.test.tsx)
 >   - !case `prunes every depth to mounted focus targets and highlights the closest ancestor`
