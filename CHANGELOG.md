@@ -6,6 +6,103 @@ All notable changes to Tunnelde are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.13.0](https://github.com/quyansiyuanwang/Tunnelde/compare/v2.12.0...v2.13.0) - 2026-12-15
+
+### 更新概览 | Highlights
+
+- **plugins:** localize manifest configuration contributions
+- **settings:** add configurable navigation depth
+- **i18n:** expand application and native language support
+- **security:** add unified credential vault and optional app protection
+- **editor:** enable unsaved draft recovery by default
+
+<details open>
+<summary>详细变更 | Details (60)</summary>
+
+### 新增 | New
+
+- **plugins:** localize manifest configuration contributions ([77e2aa2](https://github.com/quyansiyuanwang/Tunnelde/commit/77e2aa2a169bf04a5ca9c78fd7ff8d7d6c904d74)) @quyansiyuanwang
+- **settings:** add configurable navigation depth ([0bc3190](https://github.com/quyansiyuanwang/Tunnelde/commit/0bc31906f32d09f92928fb27888c73aa520a1d9f)) @quyansiyuanwang
+- **i18n:** expand application and native language support ([4249b40](https://github.com/quyansiyuanwang/Tunnelde/commit/4249b400c46152166ede52398414307884f77557)) @quyansiyuanwang
+- **security:** add unified credential vault and optional app protection ([4a61af1](https://github.com/quyansiyuanwang/Tunnelde/commit/4a61af1531edb881c52142ff4d0379dd9d78da2a)) @quyansiyuanwang
+- **editor:** enable unsaved draft recovery by default ([97d3455](https://github.com/quyansiyuanwang/Tunnelde/commit/97d34555a530e668882f6c909fc31534cef6ce92)) @quyansiyuanwang
+
+### 改进 | Improved
+
+- group repository files by responsibility ([ed5da91](https://github.com/quyansiyuanwang/Tunnelde/commit/ed5da9195ea85387378ea1b2fae8dc058222b012)) @quyansiyuanwang
+- **settings:** group virtual JSON preferences by namespace ([d791b26](https://github.com/quyansiyuanwang/Tunnelde/commit/d791b26c2e3d611bf536d381d2820e858ed660d7)) @quyansiyuanwang
+- **ci:** remove incidental policy and implementation assertions ([c6411d8](https://github.com/quyansiyuanwang/Tunnelde/commit/c6411d8393a2da3af817586dd4595acbc4aad1bd)) @quyansiyuanwang
+- load application catalogues on demand ([5394612](https://github.com/quyansiyuanwang/Tunnelde/commit/53946128e40eecb3f4c3a5be4dc7552b33803714)) @quyansiyuanwang
+- virtualize SFTP rows and coalesce terminal resize work ([ba12ab5](https://github.com/quyansiyuanwang/Tunnelde/commit/ba12ab54d5af49e127b8f4073bf14ed3be6f1655)) @quyansiyuanwang
+- defer plugin runtimes and workspace views ([ceb3ab5](https://github.com/quyansiyuanwang/Tunnelde/commit/ceb3ab58f6b065eb44d1513c180e06889b4a92a2)) @quyansiyuanwang
+- **ci:** parallelize platform checks and remove redundant CI work ([f59cdf1](https://github.com/quyansiyuanwang/Tunnelde/commit/f59cdf1d54426ed1e1df1e5b56d61cb3632a8f6f)) @quyansiyuanwang
+
+### 修复 | Fix
+
+- **settings:** restore plugin security heading spacing ([5729ed6](https://github.com/quyansiyuanwang/Tunnelde/commit/5729ed692a3e3f82be3493547fb15fd62b516359)) @quyansiyuanwang
+- **settings:** reveal plugin sidebar navigation destinations ([455370b](https://github.com/quyansiyuanwang/Tunnelde/commit/455370bb70e0dffdb3a6bfda138e4daaf3c87612)) @quyansiyuanwang
+- **settings:** edit JSON in the application editor ([bee0a01](https://github.com/quyansiyuanwang/Tunnelde/commit/bee0a01a8789c78ede6239beaaa5b81f34a5c2b9)) @quyansiyuanwang
+- **quick-access:** constrain command palette search row ([eee1eb4](https://github.com/quyansiyuanwang/Tunnelde/commit/eee1eb40454897ebca7c6858123c9607d710876b)) @quyansiyuanwang
+- **settings:** operate application security in the current window ([821df04](https://github.com/quyansiyuanwang/Tunnelde/commit/821df04565df58be9cad27d35e15f384cd80176c)) @quyansiyuanwang
+- **settings:** omit units for unitless numeric counts ([7434d76](https://github.com/quyansiyuanwang/Tunnelde/commit/7434d76bbeb58bfe9e80540b2b06afa0d4dcc857)) @quyansiyuanwang
+- **release:** keep citation metadata version-neutral ([f15fec9](https://github.com/quyansiyuanwang/Tunnelde/commit/f15fec93fe38c65766a84967e1d6ddf91fcf8f62)) @quyansiyuanwang
+- **release:** allow citation metadata during promotion ([1fce6de](https://github.com/quyansiyuanwang/Tunnelde/commit/1fce6de29abcc4dce01df32a238648f8f47e6dbe)) @quyansiyuanwang
+- clarify hook lifecycle dependencies ([52926a9](https://github.com/quyansiyuanwang/Tunnelde/commit/52926a9b47b00b641d547e9f1440e92a968b50eb)) @quyansiyuanwang
+- allow safe environment templates ([ffa2010](https://github.com/quyansiyuanwang/Tunnelde/commit/ffa201028b669e5769d060de1709e5c11767dcd9)) @quyansiyuanwang
+- **diagnostics:** preserve error stacks and SSH session context ([e40b79a](https://github.com/quyansiyuanwang/Tunnelde/commit/e40b79a1c3a6b9f17919bd2717d64e9636e2ca9d)) @quyansiyuanwang
+- **search:** wait for filter prefix before showing completions ([d7e60c5](https://github.com/quyansiyuanwang/Tunnelde/commit/d7e60c59a4d10f704fbfdf94ba38ef85b5e8b959)) @quyansiyuanwang
+- **deps:** bump @fontsource/fira-code from 5.3.0 to 5.3.1 ([e775222](https://github.com/quyansiyuanwang/Tunnelde/commit/e7752228d120b675472b63e5dcecd7f9765d6888)) @quyansiyuanwang
+- **deps:** bump the rust-runtime group in /src-tauri with 2 updates ([e45a68d](https://github.com/quyansiyuanwang/Tunnelde/commit/e45a68d1a98b112ad61b803a180f87d61c0122ca)) @quyansiyuanwang
+- **deps:** bump ml-kem from 0.3.4 to 0.3.7 in /src-tauri ([ad0f342](https://github.com/quyansiyuanwang/Tunnelde/commit/ad0f342257d47651b518041c14dc04594ec457b5)) @quyansiyuanwang
+- **deps:** bump zip from 9.8.2 to 9.9.0 in /src-tauri ([fe0fa4b](https://github.com/quyansiyuanwang/Tunnelde/commit/fe0fa4b56d972c76628eb946d9b4bf4013a26979)) @quyansiyuanwang
+- **deps:** bump env\_logger from 0.11.12 to 0.11.13 in /src-tauri ([fa2e3f4](https://github.com/quyansiyuanwang/Tunnelde/commit/fa2e3f4dde72a5e62d167d872f482bf54dffab9a)) @quyansiyuanwang
+- **deps:** bump typescript-eslint from 8.74.0 to 8.75.0 in the tooling group ([0f6bbdf](https://github.com/quyansiyuanwang/Tunnelde/commit/0f6bbdfe21d4e2dfe27801c494d3b6f94cc3d0c9)) @quyansiyuanwang
+- **deps:** bump hyper from 1.13.0 to 1.13.1 in /src-tauri ([63bb48b](https://github.com/quyansiyuanwang/Tunnelde/commit/63bb48b1907596a646c17f2f6450fea8ad97eb65)) @quyansiyuanwang
+- **deps:** bump @xterm/addon-fit from 0.12.0-beta.334 to 0.12.0-beta.336 ([9ce1595](https://github.com/quyansiyuanwang/Tunnelde/commit/9ce15955f9efeb10577ede01a845e3f48e1a3076)) @quyansiyuanwang
+- **deps:** bump @codemirror/view from 6.44.2 to 6.44.3 ([7c1258a](https://github.com/quyansiyuanwang/Tunnelde/commit/7c1258ae97e310aeb2af6847e8c81c930702a478)) @quyansiyuanwang
+- **deps:** bump lucide-react from 1.87.0 to 1.90.0 ([fb202b8](https://github.com/quyansiyuanwang/Tunnelde/commit/fb202b875449b288feab2dea32174d8bc887faf6)) @quyansiyuanwang
+- **security:** improve security settings and locked startup ([ed20fce](https://github.com/quyansiyuanwang/Tunnelde/commit/ed20fce52f1a6dec5c24b5a6aa282d4d0dfbc704)) @quyansiyuanwang
+- **files:** support stable symlink transfers ([5e24c80](https://github.com/quyansiyuanwang/Tunnelde/commit/5e24c80edfa89ddd6363529f3e339a199fb74d87)) @quyansiyuanwang
+- **settings:** contain long theme names ([9d49e6f](https://github.com/quyansiyuanwang/Tunnelde/commit/9d49e6fdb17e1bea40b424a231d947ab27e6d0a7)) @quyansiyuanwang
+- **plugins:** unify plugin row action styles ([99e780e](https://github.com/quyansiyuanwang/Tunnelde/commit/99e780e0e5ef786fe5b2b5be88357aaeb7c558c7)) @quyansiyuanwang
+- **files:** copy native file drops through transfer queue ([14418d7](https://github.com/quyansiyuanwang/Tunnelde/commit/14418d7f0f7a40db8a0a80d9c4f86560b5fee70d)) @quyansiyuanwang
+
+### 文档 | Docs
+
+- keep development guidance project-neutral ([ed4d566](https://github.com/quyansiyuanwang/Tunnelde/commit/ed4d56673c828d256ddc34c0f334fec3b19d0dc1)) @quyansiyuanwang
+- update macOS installation guidance ([aac0ce6](https://github.com/quyansiyuanwang/Tunnelde/commit/aac0ce67e74e607a8bfa258e33fd78579beaa868)) @quyansiyuanwang
+- keep policy out of user readmes ([50c9af6](https://github.com/quyansiyuanwang/Tunnelde/commit/50c9af6d8738cbcd704aa0ac9f5cab058b07008c)) @quyansiyuanwang
+- explain generated index refresh ([db39e3d](https://github.com/quyansiyuanwang/Tunnelde/commit/db39e3d38f317e7785c509e0c66bbdcf5bf74d6d)) @quyansiyuanwang
+- record CI frontend artifact assessment ([c1d1abb](https://github.com/quyansiyuanwang/Tunnelde/commit/c1d1abbc30bf796af6f443c5896e9d79eaab3178)) @quyansiyuanwang
+- document local artifact cleanup ([73a801f](https://github.com/quyansiyuanwang/Tunnelde/commit/73a801f8c12a8980eaad33799f5471688a6e7b94)) @quyansiyuanwang
+- **agents:** expand the project development workflow ([7d91bcc](https://github.com/quyansiyuanwang/Tunnelde/commit/7d91bcce4c5dd35a24d2e94d3cf4f37f561c99c3)) @quyansiyuanwang
+
+### 构建 | Build
+
+- limit public package runs to dispatch ([b014e9f](https://github.com/quyansiyuanwang/Tunnelde/commit/b014e9f3204820d7205095b9ff2a8059e8af5bdc)) @quyansiyuanwang
+- declare supported toolchain versions ([fc00891](https://github.com/quyansiyuanwang/Tunnelde/commit/fc00891e965b78d6200f8075920f4ce9c3de4b45)) @quyansiyuanwang
+- select platform checks by changed paths ([59f4fcb](https://github.com/quyansiyuanwang/Tunnelde/commit/59f4fcb925faf7abcf40ce4954adb81d668697b4)) @quyansiyuanwang
+- isolate canvas rendering noise ([be337bf](https://github.com/quyansiyuanwang/Tunnelde/commit/be337bfdf159f3ed253bb093a03ca1bd958ae28e)) @quyansiyuanwang
+- cancel stale pull request acceptance runs ([b3579e8](https://github.com/quyansiyuanwang/Tunnelde/commit/b3579e8ebe2374e4a3060133ff08ed7ecaf495a0)) @quyansiyuanwang
+- add a complete web check entry point ([5b99ca3](https://github.com/quyansiyuanwang/Tunnelde/commit/5b99ca3a2a908989b32d2582229436f9dc60e822)) @quyansiyuanwang
+- update pull request labeler action ([f7f36cb](https://github.com/quyansiyuanwang/Tunnelde/commit/f7f36cb187bf6a29142578e3e05a9f3f1fb8baf9)) @quyansiyuanwang
+- remove duplicate Rust test selection ([38fd8f7](https://github.com/quyansiyuanwang/Tunnelde/commit/38fd8f75be0de36a010b718bf9cf38d04a206d94)) @quyansiyuanwang
+- centralize shared QA Node tests ([ee69e5b](https://github.com/quyansiyuanwang/Tunnelde/commit/ee69e5bf6e6d85ca72f61facc299ef2c3d1c0b14)) @quyansiyuanwang
+- separate post-merge smoke verification ([fb93914](https://github.com/quyansiyuanwang/Tunnelde/commit/fb93914d50b7bc707d33c34678444170e823f755)) @quyansiyuanwang
+- add manual labeler workflow verification ([9cba651](https://github.com/quyansiyuanwang/Tunnelde/commit/9cba651f931080c78cf1b4bcdd08770ab841bf35)) @quyansiyuanwang
+- probe pull request target runner startup ([4266ac8](https://github.com/quyansiyuanwang/Tunnelde/commit/4266ac8783478407a60d717a14a3bfaa46490cb4)) @quyansiyuanwang
+
+### 其他 | Other
+
+- **repository:** remove tracked scratch plan ([56cfb93](https://github.com/quyansiyuanwang/Tunnelde/commit/56cfb93d23e9407ff09d6bc6168f0e4bbfa25c60)) @quyansiyuanwang
+- **release:** remove obsolete release-please manifest ([b254e22](https://github.com/quyansiyuanwang/Tunnelde/commit/b254e228463878048b64b66f3045f95fa5ffb5cc)) @quyansiyuanwang
+
+</details>
+
+### 贡献者 | Contributors
+
+@quyansiyuanwang
+
 ## [2.12.0](https://github.com/TunneldeDev/Tunnelde/compare/v2.11.1...v2.12.0) - 2026-12-12
 
 ### 更新概览 | Highlights

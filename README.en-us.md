@@ -14,7 +14,7 @@ Download a desktop installer from [GitHub Releases](https://github.com/TunneldeD
 | Platform                          | Downloads                                  | Updates                                         |
 | --------------------------------- | ------------------------------------------ | ----------------------------------------------- |
 | Windows 10/11 x64                 | NSIS `.exe`                                | In-app updater                                  |
-| macOS 12+, Apple Silicon or Intel | Matching `.dmg`                            | Manual DMG updates while builds remain unsigned |
+| macOS 12+, Apple Silicon or Intel | Matching `.dmg`                            | In-app updater for signed releases; manual upgrade for older builds |
 | Linux x64                         | AppImage or `.deb`, WebKitGTK 4.1 required | In-app AppImage updates; manual deb updates     |
 
 Press **F1** for Quick Access: `>` lists application and installed plugin commands,
@@ -26,14 +26,18 @@ text. Other supported file types open a preview. Search is literal, bounded, and
 
 The desktop application does **not** bundle or require Node for SSH, SFTP, monitoring,
 settings or theme packs. Executable Node plugins require a separately selected runtime;
-Tunnelde asks before discovering or using your system Node. Windows and macOS packages
-are currently unsigned.
+Tunnelde asks before discovering or using your system Node. Official macOS release packages
+use the persistent signing identity configured by the release workflow. Automatic installation
+requires the `.app` and its containing folder to be writable, such as `/Applications` or
+`~/Applications`, and the app must be outside a mounted disk image or App Translocation
+location. Older macOS builds that predate the automatic updater need one manual DMG upgrade.
+See [application updates](docs/en-us/guide/updates.md) for the installation conditions.
 
 Update controls live in **Settings → Updates**: choose **Stable** or **Public beta (Beta)**, and the official **GitHub** source or a compatible **custom HTTPS source**.
 The update channel defaults to Stable, including on Beta installations.
 Automatic checks default to once daily; downloading and installing remain manual.
 Windows and AppImage use signed full-package updates. Switching to Stable never
-automatically downgrades a newer beta. See [update channels and mirrors](docs/en-us/development/releases.md#in-app-channels-sources-and-ota).
+automatically downgrades a newer beta. See [update channels and mirrors](docs/en-us/development/release/releases.md#in-app-channels-sources-and-ota).
 
 ## Workbench
 
@@ -111,10 +115,10 @@ Ordinary SSH and the normal remote CLI/assistant connection flow do not need it.
 - AI local/remote setup: [English](docs/en-us/guide/ai-assistants.md) · [简体中文](docs/zh-cn/guide/ai-assistants.md)
 - Plugin overview and compatibility: [English](docs/en-us/guide/plugins.md) · [简体中文](docs/zh-cn/guide/plugins.md)
 - Plugin development and security: [English](docs/en-us/development/plugins/README.md) · [简体中文](docs/zh-cn/development/plugins/README.md)
-- Architecture and data locations: [English](docs/en-us/development/architecture.md) · [简体中文](docs/zh-cn/development/architecture.md)
-- Local API and CLI (seven stable v1 methods): [English](docs/en-us/development/local-api.md) · [简体中文](docs/zh-cn/development/local-api.md)
+- Architecture and data locations: [English](docs/en-us/development/architecture/architecture.md) · [简体中文](docs/zh-cn/development/architecture/architecture.md)
+- Local API and CLI (seven stable v1 methods): [English](docs/en-us/development/automation/local-api.md) · [简体中文](docs/zh-cn/development/automation/local-api.md)
 - Troubleshooting: [English](docs/en-us/guide/troubleshooting.md) · [简体中文](docs/zh-cn/guide/troubleshooting.md)
-- [Optional native helper](docs/en-us/development/native-helper.md)
+- [Optional native helper](docs/en-us/development/tooling/native-helper.md)
 - [Changes by release](CHANGELOG.md)
 
 ## Development
@@ -148,26 +152,8 @@ docs/               User and developer documentation
 ```
 
 The marketplace lives in the independent `TunneldeDev/tunnelde-hub` repository.
-CI validates web, native application and repository checks. `dev` is the protected default branch
-and contribution target; `main` contains stable releases. Use a Conventional Commit PR title.
-
-Each `dev` update runs CI and updates one release PR targeting `main`. That PR contains the next
-version, synchronized manifests and a summarized changelog. Ordinary PRs need no version edits.
-Beta and stable packages publish from immutable `v*` tags, with full version titles. Run
-**Prepare Beta** in Actions to select the current dev snapshot and allocate the next `beta.N`.
-Public Beta versions are limited to `beta.1`–`beta.9`; review and promote the stable
-release before that sequence is exhausted. Published tags are immutable.
-Nightly publication is disabled. Use `pnpm build:local` for development testing;
-local builds do not create public releases or consume Beta sequence numbers.
-
-Use **Create a merge commit** for the generated release PR. Merging tags the exact reviewed main
-source and dispatches publication for Windows, Linux, Apple Silicon and Intel macOS. Every channel
-stages a draft until all installers, signatures and update metadata pass verification. Beta
-versions publish as prereleases, preserve historical releases and never replace the latest stable.
-
-See [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md) for PR conventions and Release operations in
-[English](docs/en-us/development/releases.md) or [简体中文](docs/zh-cn/development/releases.md) for branch protection,
-automation credentials and build recovery.
+Use [Contributing](CONTRIBUTING.md) / [贡献指南](CONTRIBUTING.zh-cn.md) for contribution
+requirements and [release operations](docs/en-us/development/release/releases.md) for publishing.
 `pnpm build:local` creates an unsigned local build without requiring an updater signing key.
 
 ## License

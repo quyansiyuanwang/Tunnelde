@@ -1,6 +1,7 @@
+import type { TransferBatch } from "@/lib/api/transfers";
 import { diagnosticInvoke as invoke } from "@/lib/api/diagnosticInvoke";
 import type { FsSource, Listing } from "@/lib/api/types";
-import type { NativePanelIdentity, PanelLease } from "@/lib/panels/windowProtocol";
+import type { NativePanelIdentity, PanelLease } from "@/lib/panels/native/windowProtocol";
 export type FileWindowTarget =
   { kind: "owned"; lease: PanelLease } | { kind: "staged"; id: string };
 export type FileWindowOperation =
@@ -23,6 +24,7 @@ type TransferOperation = {
   toPath: string;
   removeSource: boolean;
   overwrite: boolean;
+  batch?: TransferBatch;
 };
 type Request =
   | { action: "bind"; panelId: string; sources: FsSource[]; allowMove: boolean }
@@ -77,6 +79,7 @@ export function createFileWindowClient(identity: NativePanelIdentity) {
       toPath: string,
       removeSource: boolean,
       overwrite = false,
+      batch?: TransferBatch,
     ) =>
       execute<string>(owned(lease), {
         operation: "transfer",
@@ -86,6 +89,7 @@ export function createFileWindowClient(identity: NativePanelIdentity) {
         toPath,
         removeSource,
         overwrite,
+        batch,
       }),
     dispose() {
       disposed = true;

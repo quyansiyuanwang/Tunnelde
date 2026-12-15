@@ -88,7 +88,11 @@ pub async fn ssh_disconnect(app: AppHandle, session_id: String) -> AppResult<()>
     crate::services::mounts::runtime::disconnect_session(&app, &session_id).await?;
     crate::services::forwarding::automation::pause_session(&app, &session_id);
     ssh::disconnect(&app, &session_id)?;
-    crate::logs::record(&app.state::<AppState>().db, "ssh.disconnect", None);
+    crate::logs::record(
+        &app.state::<AppState>().db,
+        "ssh.disconnect",
+        Some(&session_id),
+    );
     Ok(())
 }
 
@@ -239,6 +243,7 @@ pub async fn local_delete(path: String, is_dir: bool) -> AppResult<()> {
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn fs_transfer(
     app: AppHandle,
     from_session: Option<String>,
@@ -247,8 +252,9 @@ pub fn fs_transfer(
     to_path: String,
     remove_source: bool,
     overwrite: Option<bool>,
+    batch: Option<sftp::links::Batch>,
 ) -> AppResult<String> {
-    sftp::spawn_transfer(
+    sftp::spawn_transfer_batch(
         app,
         sftp::Endpoint {
             session: from_session,
@@ -260,6 +266,7 @@ pub fn fs_transfer(
         },
         remove_source,
         overwrite.unwrap_or(false),
+        batch,
     )
 }
 

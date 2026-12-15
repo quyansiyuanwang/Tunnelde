@@ -14,6 +14,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     shortcutRules: {},
     showShortcutDetails: false,
     language: "system",
+    settingsNavigationDepth: "2",
     theme: "system",
     accent: "blue",
     colors: {},
@@ -67,6 +68,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     filesSortBy: "name",
     filesSortDirection: "asc",
     transferOptimization: true,
+    transferLinkPrompt: "beforeCopy",
     transferCompression: true,
     transferConcurrency: 0,
     transferChunkKib: 0,
@@ -76,7 +78,7 @@ export function createDefaultSettings(platform = "unknown"): Settings {
     editorWordWrap: false,
     editorTabSize: 4,
     editorSpellCheck: false,
-    editorDraftRecovery: false,
+    editorDraftRecovery: true,
     monitorIntervalMs: 3000,
   };
 }

@@ -1,8 +1,9 @@
+import { emit } from "@tauri-apps/api/event";
 import { createContext, useContext, type ReactNode } from "react";
 import { parentOf } from "@/lib/files/dnd";
-import { usePanelWindows } from "@/store/panelWindows";
-import { useSsh } from "@/store/ssh";
-import { useTransfers, type TransferItem } from "@/store/transfers";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { useSsh } from "@/store/session/ssh";
+import { useTransfers, type TransferItem } from "@/store/files/transfers";
 import { useWorkspace } from "@/store/workspace";
 import i18n from "@/i18n/i18n";
 
@@ -19,6 +20,7 @@ interface LocationAction {
  * kind, never accepted as arbitrary paths from a satellite. */
 export interface TransferTaskController {
   id: string;
+  reviewLinks?: () => void | Promise<unknown>;
   pause: () => void | Promise<unknown>;
   cancel: () => void | Promise<unknown>;
   clear: () => void | Promise<unknown>;
@@ -43,6 +45,7 @@ export function useTransferCommands(id: string) {
   return (
     remote ?? {
       id,
+      reviewLinks: () => emit("sftp://link-review", null),
       pause: () => useTransfers.getState().pause(id),
       cancel: () => useTransfers.getState().cancel(id),
       clear: () => useTransfers.getState().clear(id),

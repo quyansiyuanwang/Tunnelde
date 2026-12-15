@@ -184,6 +184,12 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(platform::ipc_authority::guard(tauri::generate_handler![
+            vault::secure::commands::security_status,
+            vault::secure::commands::security_activity,
+            vault::secure::commands::security_open_settings,
+            vault::secure::commands::security_lock,
+            vault::secure::commands::security_command,
+            platform::panel_windows::settings_security::panel_window_security,
             #[cfg(all(feature = "debugger", debug_assertions))]
             debugger::debugger_context,
             #[cfg(all(feature = "debugger", debug_assertions))]
@@ -235,6 +241,8 @@ pub fn run() {
             mounts::plugin_mounts_action,
             plugins::shared_mounts::plugin_shared_mounts_action,
             ssh::files::durable::durable_transfer_list,
+            ssh::files::links::transfer_link_questions,
+            ssh::files::links::transfer_link_decide,
             ssh::files::remote_editor::editor_cleanup_list,
             ssh::files::remote_editor::editor_cleanup_retry,
             ssh::files::remote_editor::editor_save_cancel,
