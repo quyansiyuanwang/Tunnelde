@@ -6,6 +6,7 @@ import { cp, lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { assertUpgrade, releaseAsset, repository } from "./assets.mjs";
+import { startIdlePeer } from "./idle-terminal.mjs";
 import { Desktop } from "./desktop.mjs";
 import { seed, verify } from "./data.mjs";
 import { verifyCli } from "./cli.mjs";
@@ -100,12 +101,14 @@ async function install(tag) {
   return join(installPath, names[0]);
 }
 
+const idle = startIdlePeer();
 try {
   const before = await install(tags[0]);
   installedBinary = before;
   await desktop.start(before, tags[0].slice(1));
   const expected = await seed(desktop, root);
   await desktop.page.screenshot({ path: join(evidence, "before.png"), animations: "disabled" });
+  await idle.check(desktop, true);
   let after;
   if (inApplication) {
     await updateInApplication(desktop, before, tags[1], report);
@@ -119,6 +122,7 @@ try {
     await desktop.start(after, tags[1].slice(1));
   }
   await verify(desktop, expected);
+  await idle.check(desktop, false);
   if (process.env.UPGRADE_CHECK_CLI === "true") {
     await verifyCli(after, tags[1].slice(1), desktop.dataDir, expected.host.id);
     report.checks.push(
@@ -137,6 +141,7 @@ try {
   console.error(report.failure);
   process.exitCode = 1;
 } finally {
+  idle.stop();
   await desktop.cleanup();
   if (inApplication && installedBinary) await cleanupUpdated(installedBinary);
   try {
