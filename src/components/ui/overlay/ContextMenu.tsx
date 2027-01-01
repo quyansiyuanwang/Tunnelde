@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 import { focusMenuItem, handleMenuKeyDown } from "./menuKeyboard";
 import { MenuItems } from "./MenuItems";
-import "@/styles/menus.css";
+import "@/components/ui/menus.css";
 
 export function ContextMenuHost() {
   const menu = useContextMenu((state) => state.menu);
@@ -67,11 +67,17 @@ export function ContextMenuHost() {
       ref={ref}
       className="td-menu context-menu"
       role="menu"
+      aria-label={menu.label}
       tabIndex={-1}
       style={{ left: position.x, top: position.y }}
       onContextMenu={(event) => event.preventDefault()}
       onKeyDown={(event) => handleMenuKeyDown(event, ref.current, () => close())}
     >
+      {menu.label && (
+        <div className="td-menu__heading" aria-hidden="true">
+          {menu.label}
+        </div>
+      )}
       <MenuItems
         items={menu.items}
         onSelect={(item) => {

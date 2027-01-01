@@ -55,6 +55,7 @@ pub(crate) fn registered(app: &AppHandle, window: &str) -> bool {
         .is_some_and(|registry| lock(&registry).document(window).is_some())
 }
 pub(crate) fn changed(app: &AppHandle) {
+    lock(&app.state::<Registry>()).release_inactive_rdp_input(app);
     super::plugin_views::gateway::prune(app);
     super::forwarding::diagnostics::prune(app);
     super::public::snapshot(app);
@@ -258,6 +259,7 @@ pub(crate) async fn panel_window_create(
         let settings = build_app.state::<crate::state::AppState>().settings();
         super::super::window::apply_theme(&build_app, &settings.theme);
         super::super::window::apply_title_bar_style(&build_app, &settings.title_bar_style)?;
+        super::super::application_icon::apply_window(&target);
         super::super::window::configure_webview(&build_app);
         let handle = build_app.clone();
         let target_id = build_id.clone();

@@ -1,9 +1,9 @@
-import { startLocalPanelDrag, endLocalPanelDrag } from "@/lib/panels/localPanelDrag";
+import { startLocalPanelDrag, endLocalPanelDrag } from "@/lib/panels/local/localPanelDrag";
 import { useStore } from "zustand";
-import { useLocalPanelScope } from "@/lib/panels/localWorkspaceScope";
-import { usePanelWindows } from "@/store/panelWindows";
-import { movePanelToWindow } from "@/lib/panels/windowMoves";
-import { toast } from "@/store/toasts";
+import { useLocalPanelScope } from "@/lib/panels/local/localWorkspaceScope";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { movePanelToWindow } from "@/lib/panels/native/windowMoves";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import {
   createContext,
@@ -22,11 +22,16 @@ import { HelpPresentationProvider } from "@/components/ui/form/HelpHint";
 import { PanelFrame } from "./PanelFrame";
 import { panelActionsContainer, tabBarPanelActionsContainer } from "./panelSlots";
 import { SidebarDockControls, SidebarTitle } from "../sidebar/SidebarDockControls";
-import { sidebarLabel, SIDEBAR_MIME, sidebarTabId, TAB_MIME } from "@/lib/session/sidebarDock";
-import { panelPresentation } from "@/store/panelPresentation";
-import type { SidebarView } from "@/store/navigation";
-import { restorePanelFocus } from "@/lib/panels/focus";
-import { closePanel, type PanelPresentation } from "@/lib/panels/controller";
+import {
+  sidebarLabel,
+  SIDEBAR_MIME,
+  sidebarTabId,
+  TAB_MIME,
+} from "@/lib/session/workspace/sidebarDock";
+import { panelPresentation } from "@/store/workspace/panelPresentation";
+import type { SidebarView } from "@/store/workspace/navigation";
+import { restorePanelFocus } from "@/lib/panels/state/focus";
+import { closePanel, type PanelPresentation } from "@/lib/panels/presentation/controller";
 import "./workbenchPanel.css";
 
 const PanelScope = createContext<{
@@ -118,6 +123,12 @@ export function WorkbenchPanel({
     if (!visible || location !== "floating" || pinned) return;
     const outside = (event: PointerEvent) => {
       if (!(event.target instanceof Element) || panel.current?.contains(event.target)) return;
+      // Opening the activity bar menu must leave unpinned panels in place.
+      if (
+        event.target.closest("[data-activity-menu]") ||
+        ((event.button === 2 || event.ctrlKey) && event.target.closest(".activitybar"))
+      )
+        return;
       if (event.target.closest("[data-panel-trigger]")?.getAttribute("data-panel-trigger") === view)
         return;
       if (

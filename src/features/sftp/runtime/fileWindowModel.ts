@@ -1,4 +1,4 @@
-import type { WindowModelAppearance } from "@/app/panelReadModels";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 import type { FilePagePreferences } from "./filePageServices";
 import type { SftpPageProps } from "../components/SftpPage";
 import type {
@@ -11,15 +11,17 @@ import type {
 } from "@/lib/api/types";
 import type { WorkspaceTab, FilePaneOptions } from "@/store/workspace";
 import type { PasteClip } from "@/lib/files/dnd";
-import type { FileMenuContribution } from "@/lib/plugins/fileMenu";
-import type { MountedFileAction } from "@/lib/plugins/mountFileMenu";
-import type { OwnedFileHighlight } from "@/lib/plugins/fileHighlights";
+import type { FileMenuContribution } from "@/lib/plugins/files/fileMenu";
+import type { MountedFileAction } from "@/lib/plugins/files/mountFileMenu";
+import type { OwnedFileHighlight } from "@/lib/plugins/files/fileHighlights";
 import type { FileViewPreferences } from "@/lib/files/view";
+import type { DirectoryFavoritesBySession } from "@/lib/files/directoryFavorites";
 export interface FileWindowModel extends WindowModelAppearance {
   files: {
     props: SftpPageProps;
     tab: WorkspaceTab;
     sessions: SshSession[];
+    directoryFavorites: DirectoryFavoritesBySession;
     clip: PasteClip | null;
     preferences: FilePagePreferences;
     shortcuts: Pick<Settings, "keyboardShortcuts" | "shortcutRules">;
@@ -38,6 +40,10 @@ export interface FileWindowModel extends WindowModelAppearance {
 }
 export type FileWindowCommand =
   | { operation: "preference"; data: { key: string; view: FileViewPreferences } }
+  | {
+      operation: "preference";
+      data: { directoryFavorite: { sessionId: string; path: string; saved: boolean } };
+    }
   | { operation: "clipboard"; data: { text: string } }
   | { operation: "clip"; data: { clip: PasteClip | null } }
   | { operation: "pickRemote" | "openLog"; data: Record<string, never> }

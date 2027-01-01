@@ -12,7 +12,9 @@ use crate::platform::system::{self, SystemStats};
 use crate::settings::{Settings, ACCENTS, DENSITIES, LANGUAGES, THEMES};
 use crate::state::AppState;
 use crate::update::{self, UpdateState};
-const TAB_KINDS: [&str; 14] = [
+const TAB_KINDS: [&str; 16] = [
+    "rdp",
+    "vnc",
     "sidebar",
     "pluginDetail",
     "knownHosts",
@@ -102,6 +104,33 @@ pub fn app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
 }
 
 #[tauri::command]
+pub fn plugin_application_icon(
+    state: State<'_, AppState>,
+    plugin_id: String,
+    icon_id: String,
+) -> AppResult<String> {
+    let group = state
+        .plugins
+        .application_icon(&plugin_id, &icon_id)
+        .ok_or_else(|| AppError::validation("plugin.applicationIcons.notFound"))?;
+    Ok(icon_data(&group.renderer.bytes))
+}
+
+#[tauri::command]
+pub fn application_icon_get(state: State<'_, AppState>) -> Option<String> {
+    crate::platform::application_icon::selected(&state)
+        .map(|group| icon_data(&group.renderer.bytes))
+}
+
+fn icon_data(bytes: &[u8]) -> String {
+    use base64::Engine;
+    format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    )
+}
+
+#[tauri::command]
 pub fn habits_get(state: State<'_, AppState>) -> AppResult<Option<db::habits::Habits>> {
     state.db.with(db::habits::load)
 }
@@ -171,8 +200,15 @@ pub fn settings_get(state: State<'_, AppState>) -> Settings {
 }
 
 #[tauri::command]
-pub async fn settings_update(app: AppHandle, patch: Value) -> AppResult<Settings> {
-    crate::services::settings::update(&app, patch).await
+pub async fn settings_update(
+    app: AppHandle,
+    patch: Value,
+    expected: Option<Value>,
+) -> AppResult<Settings> {
+    match expected {
+        Some(expected) => crate::services::settings::update_json(&app, patch, expected).await,
+        None => crate::services::settings::update(&app, patch).await,
+    }
 }
 
 #[tauri::command]
@@ -182,7 +218,7 @@ pub async fn settings_reset(app: AppHandle) -> AppResult<Settings> {
 
 #[tauri::command]
 pub fn set_locale(app: AppHandle, state: State<'_, AppState>, locale: String) -> AppResult<()> {
-    if !["zh-CN", "en-US"].contains(&locale.as_str()) {
+    if !crate::platform::locale::supported(&locale) {
         return Err(AppError::validation("locale.invalid"));
     }
     state.set_locale(locale.clone());
@@ -248,6 +284,15 @@ pub fn hosts_reorder(
     ids: Vec<String>,
 ) -> AppResult<()> {
     crate::services::hosts::service(&app, &state).reorder(&ids)
+}
+
+#[tauri::command]
+pub fn groups_reorder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+) -> AppResult<()> {
+    crate::services::hosts::service(&app, &state).reorder_groups(&ids)
 }
 
 #[tauri::command]
@@ -317,12 +362,20 @@ pub fn update_state(state: State<'_, AppState>) -> UpdateState {
 
 #[tauri::command]
 pub async fn update_check(app: AppHandle, force: Option<bool>) -> AppResult<UpdateState> {
-    update::check(app, force.unwrap_or(true)).await
+    let mode = if force.unwrap_or(true) {
+        update::CheckMode::Manual
+    } else {
+        update::CheckMode::Scheduled
+    };
+    update::check(app, mode).await
 }
 
 #[tauri::command]
-pub async fn update_install(app: AppHandle) -> AppResult<UpdateState> {
-    update::install(app).await
+pub async fn update_install(
+    app: AppHandle,
+    rollback: Option<update::RollbackApproval>,
+) -> AppResult<UpdateState> {
+    update::install(app, rollback).await
 }
 
 #[tauri::command]

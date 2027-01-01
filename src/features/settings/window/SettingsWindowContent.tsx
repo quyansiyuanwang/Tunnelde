@@ -1,8 +1,12 @@
+import { KnownHostsSettingsWindow } from "../knownHosts/KnownHostsSettings";
+import { SecuritySettings } from "@/features/security/SecuritySettings";
 import { ReleaseHistoryPanel } from "../components/ReleaseHistoryPanel";
+import { ConnectionClientsView } from "../components/ConnectionClientsView";
 import { HabitsSettingsView } from "../components/HabitsSettingsView";
 import {
   createContext,
   useContext,
+  useId,
   useLayoutEffect,
   useMemo,
   useState,
@@ -10,14 +14,15 @@ import {
 } from "react";
 import { FontSettingsView } from "../components/FontSettingsView";
 import { SettingsPageView } from "../SettingsPageView";
-import type { SettingsPageServices, SettingsSpecialSection } from "../settingsPageServices";
+import type { SettingsPageServices, SettingsSpecialSection } from "../runtime/settingsPageServices";
 import { PreferenceRowView } from "../components/PreferenceRowView";
 import {
   PreferenceSurfaceView,
   type PreferenceSurfaceServices,
 } from "../components/PreferenceSurfaceView";
 import { RegionColorsView } from "../components/RegionColorsView";
-import { FileIconThemeSettingView } from "../components/FileIconThemeSettingView";
+import { ApplicationIconSettingView } from "../components/ApplicationIconSettingView";
+import { FileIconThemeSettingFromPlugins } from "../components/FileIconThemeSettingView";
 import { HostListSettingsView } from "../components/HostListSettingsView";
 import { CssEditorView } from "../components/CssEditorView";
 import { UpdateSourceUrlView } from "../components/UpdateSourceUrlView";
@@ -38,12 +43,12 @@ import { UiProviderSettingsView } from "@/features/plugins/components/UiProvider
 import { MountHostDetailsSettingsView } from "@/features/plugins/mounts/components/MountHostDetailsSettingsView";
 import { PluginConfigurationSectionView } from "@/features/plugins/configuration/components/PluginConfigurationSectionView";
 import { RunnerRecoverySectionView } from "@/features/plugins/recovery/components/RunnerRecoverySectionView";
-import { PluginMarkdownView } from "@/features/plugins/views/components/PluginMarkdownView";
+import { DeferredMarkdown } from "@/features/plugins/views/components/DeferredMarkdown";
 import { TerminalPreview } from "@/features/terminal/components/TerminalPreview";
 import { terminalPreferenceProjection } from "@/features/terminal/runtime/terminalViewServices";
 import type { SettingsProjection } from "./model";
 import type { SettingsCalls, SettingsOperation } from "./protocol";
-import type { NativeViewProps } from "@/lib/panels/useNativeReadModel";
+import type { NativeViewProps } from "@/lib/panels/native/useNativeReadModel";
 import { createSettingsWindowAdapter } from "./adapter";
 import {
   useSettingsBusyGuard,
@@ -52,8 +57,8 @@ import {
   useSettingsControlRegistry,
   useSettingsPrivatePassword,
 } from "./SettingsDraftScope";
-import type { ConfirmOptions } from "@/store/dialogs";
-import { toast } from "@/store/toasts";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 const Context = createContext<SettingsProjection | null>(null);
 const LiveSettings = createContext(false);
@@ -67,8 +72,7 @@ function composition(
   adapter: Adapter,
   Provider: PreferenceSurfaceServices["Provider"],
 ): SettingsPageServices {
-  // Component services survive every model publication. In particular load()
-  // identities must not change and retrigger backend probes after each result.
+  // Keep component service identities stable across model publications.
   const methods = new Map<SettingsOperation, unknown>();
   const method = <K extends SettingsOperation>(name: K) => {
     type Handler = (...args: SettingsCalls[K]["args"]) => Promise<SettingsCalls[K]["result"]>;
@@ -111,19 +115,10 @@ function composition(
             />
           ),
           renderFileIcons: (props) => (
-            <FileIconThemeSettingView
-              {...props}
-              themes={data.plugins
-                .filter((plugin) => plugin.enabled !== false)
-                .flatMap((plugin) =>
-                  (plugin.fileIconThemes ?? []).map((theme) => ({
-                    id: `${plugin.id}:${theme.id}`,
-                    name: theme.name,
-                    plugin: plugin.name,
-                  })),
-                )
-                .sort((a, b) => a.id.localeCompare(b.id))}
-            />
+            <FileIconThemeSettingFromPlugins {...props} plugins={data.plugins} />
+          ),
+          renderApplicationIcons: (props) => (
+            <ApplicationIconSettingView {...props} plugins={data.plugins} />
           ),
         }}
       />
@@ -145,6 +140,8 @@ function composition(
           apply: method("profile_apply"),
           importFile: method("profile_importFile"),
           exportFile: method("profile_exportFile"),
+          backup: adapter.backup,
+          reviewHosts: method("profile_reviewHosts"),
           confirm,
           notify,
         }}
@@ -209,6 +206,16 @@ function composition(
       />
     );
   }
+  function Note({ source }: { source: string }) {
+    const id = useId();
+    return (
+      <DeferredMarkdown
+        panelKey={`settings.note:${id}`}
+        source={source}
+        openLink={(url) => effect("externalLink", url)}
+      />
+    );
+  }
   function Updates() {
     const data = useData();
     return (
@@ -236,12 +243,7 @@ function composition(
               channel={data.page.settings.updateChannel}
               useViewState={useSettingsControlState}
               load={method("releaseHistory")}
-              renderMarkdown={(source) => (
-                <PluginMarkdownView
-                  source={source}
-                  openLink={(url) => effect("externalLink", url)}
-                />
-              )}
+              renderMarkdown={(source) => <Note source={source} />}
             />
           ),
           renderNotes: (state) => (
@@ -251,12 +253,7 @@ function composition(
               services={{
                 load: method("updateHistory"),
                 useViewState: useSettingsControlState,
-                renderMarkdown: (source) => (
-                  <PluginMarkdownView
-                    source={source}
-                    openLink={(url) => effect("externalLink", url)}
-                  />
-                ),
+                renderMarkdown: (source) => <Note source={source} />,
               }}
             />
           ),
@@ -446,7 +443,22 @@ function composition(
     children?: React.ReactNode;
   }) {
     const data = useData();
+    const live = useContext(LiveSettings);
     switch (section) {
+      case "connectionClients":
+        return (
+          <ConnectionClientsView
+            live={live}
+            run={method("connectionClient")}
+            useBusyGuard={useSettingsBusyGuard}
+          />
+        );
+      case "knownHosts":
+        return <KnownHostsSettingsWindow call={adapter.call} expanded={expanded} />;
+      case "security":
+        return <SecuritySettings services={adapter.security} useBusyGuard={useSettingsBusyGuard} />;
+      case "pluginSecurity":
+        return <Security />;
       case "habits":
         return (
           <HabitsSettingsView
@@ -527,7 +539,7 @@ function composition(
     useData: () => useData().page,
     useViewState: useSettingsControlState,
     update: method("preference"),
-    updateJson: method("jsonPreference"),
+    openJson: method("openJson"),
     reset: method("reset"),
     confirm,
     selectSection: (section) => effect("section", section),
@@ -550,8 +562,7 @@ function composition(
     },
   };
 }
-/** Complete shared production page. Presentation provider is supplied by the
- * owning document; a native entry must not replace a selected plugin silently. */
+/** Shared production page owned by the document. */
 export function SettingsWindowContent({
   client,
   record,

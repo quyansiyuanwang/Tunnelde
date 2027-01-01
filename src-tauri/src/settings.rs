@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub mod host_list;
 
-pub const LANGUAGES: [&str; 3] = ["system", "zh-CN", "en-US"];
+pub use crate::platform::locale::LANGUAGES;
 pub const THEMES: [&str; 3] = ["dark", "light", "system"];
 pub const ACCENTS: [&str; 5] = ["blue", "cyan", "green", "orange", "violet"];
 pub const DENSITIES: [&str; 2] = ["comfortable", "compact"];
@@ -57,8 +57,10 @@ pub struct Settings {
     pub keyboard_shortcuts: BTreeMap<String, Vec<String>>,
     pub shortcut_rules: BTreeMap<String, BTreeMap<String, ShortcutRule>>,
     pub show_shortcut_details: bool,
-    /// "system" | "zh-CN" | "en-US"
+    /// A registered application locale or "system".
     pub language: String,
+    /// Maximum settings navigation level, or "full" for every level.
+    pub settings_navigation_depth: String,
     /// "dark" | "light" | "system"
     pub theme: String,
     /// Preset id from [`ACCENTS`] or an opaque six-digit HEX color.
@@ -111,16 +113,19 @@ pub struct Settings {
     pub terminal_scroll_sensitivity: u16,
     pub terminal_smooth_scrolling: bool,
     pub terminal_scroll_on_input: bool,
+    pub terminal_command_suggestions: bool,
     pub terminal_copy_on_select: bool,
     pub terminal_application_clipboard: bool,
     pub terminal_right_click: String,
     pub terminal_renderer: String,
     pub file_icon_theme: String,
+    pub application_icon: String,
     pub files_show_hidden: bool,
     pub files_folders_first: bool,
     pub files_sort_by: String,
     pub files_sort_direction: String,
     pub transfer_optimization: bool,
+    pub transfer_link_prompt: String,
     pub transfer_compression: bool,
     /// Zero chooses concurrency and block size automatically.
     pub transfer_concurrency: u16,
@@ -132,7 +137,7 @@ pub struct Settings {
     pub editor_word_wrap: bool,
     pub editor_tab_size: u16,
     pub editor_spell_check: bool,
-    /// Per-device consent to retain unsaved file text in the application database.
+    /// Per-device preference to retain unsaved file text, enabled by default.
     pub editor_draft_recovery: bool,
     pub monitor_interval_ms: u32,
 }
@@ -148,6 +153,7 @@ impl Default for Settings {
             shortcut_rules: BTreeMap::new(),
             show_shortcut_details: false,
             language: "system".into(),
+            settings_navigation_depth: "2".into(),
             theme: "system".into(),
             accent: "blue".into(),
             colors: BTreeMap::new(),
@@ -194,16 +200,19 @@ impl Default for Settings {
             terminal_scroll_sensitivity: 1,
             terminal_smooth_scrolling: false,
             terminal_scroll_on_input: true,
+            terminal_command_suggestions: true,
             terminal_copy_on_select: false,
             terminal_application_clipboard: true,
             terminal_right_click: "menu".into(),
             terminal_renderer: "auto".into(),
             file_icon_theme: "auto".into(),
+            application_icon: crate::plugins::application_icons::DEFAULT_SELECTION.into(),
             files_show_hidden: false,
             files_folders_first: true,
             files_sort_by: "name".into(),
             files_sort_direction: "asc".into(),
             transfer_optimization: true,
+            transfer_link_prompt: "beforeCopy".into(),
             transfer_compression: true,
             transfer_concurrency: 0,
             transfer_chunk_kib: 0,
@@ -213,7 +222,7 @@ impl Default for Settings {
             editor_word_wrap: false,
             editor_tab_size: 4,
             editor_spell_check: false,
-            editor_draft_recovery: false,
+            editor_draft_recovery: true,
             monitor_interval_ms: 3000,
         }
     }
@@ -368,12 +377,24 @@ impl Settings {
         {
             self.file_icon_theme = "auto".into();
         }
+        use crate::plugins::application_icons::{parse_selection, DEFAULT_SELECTION};
+        if self.application_icon != DEFAULT_SELECTION
+            && parse_selection(&self.application_icon).is_none()
+        {
+            self.application_icon = DEFAULT_SELECTION.into();
+        }
         let defaults = Self::default();
         if self.transfer_concurrency > 8 {
             self.transfer_concurrency = 0;
         }
         if self.transfer_chunk_kib != 0 && !(256..=16384).contains(&self.transfer_chunk_kib) {
             self.transfer_chunk_kib = 0;
+        }
+        if !matches!(
+            self.transfer_link_prompt.as_str(),
+            "beforeCopy" | "duringCopy"
+        ) {
+            self.transfer_link_prompt = "beforeCopy".into();
         }
         if self.transfer_requests > 64 {
             self.transfer_requests = 0;
@@ -391,6 +412,9 @@ impl Settings {
         }
         if !TITLE_BAR_STYLES.contains(&self.title_bar_style.as_str()) {
             self.title_bar_style = defaults.title_bar_style;
+        }
+        if !["1", "2", "3", "full"].contains(&self.settings_navigation_depth.as_str()) {
+            self.settings_navigation_depth = "2".into();
         }
         if !LANGUAGES.contains(&self.language.as_str()) {
             self.language = "system".into();

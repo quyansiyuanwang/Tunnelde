@@ -38,6 +38,18 @@ Click the empty area on the right of the path bar, or press Ctrl+L (Cmd+L on mac
 to edit the path. Enter opens the path; Esc cancels editing. Both return keyboard
 focus to that panel's file list.
 
+When browsing a saved SSH host, open **Folder favorites** using the star in the
+path bar. Choose **Favorite current folder** to save the displayed directory,
+then select it from the menu to return. You can remove the current folder there
+or choose **Remove saved folders…** to remove an entry even if its directory no
+longer opens. Use the arrow keys and Enter in the menu, or Esc to close it.
+
+Favorites are shared by file panels connected to the same saved host, including
+in independent windows. They survive reconnects and application restarts. A
+different host, SSH account or address has its own list. Local folders and
+unsaved connections do not have this menu. Resetting **File view habits** in
+Settings clears all remote folder favorites.
+
 Type to select a name, including committed input from an input method. Consecutive
 characters form a prefix; repeated characters can match names such as `yy.exe`.
 Arrow keys, Home and End move the selection; Shift extends a range and Ctrl/Cmd
@@ -108,6 +120,43 @@ Within the same SSH session, optimized copies use the server's supported
 copies use the normal transfer pipeline. Global upload and download limits apply
 to bytes relayed through this computer. Local and server-side copies still obey
 their individual task limits without consuming the global network allowance.
+
+### Items with the same name
+
+When an upload, download, paste or drop finds matching names in the destination,
+the file browser lists those names and shows how many items conflict and how many
+remain. Choose **Skip existing and continue** to process the remaining items.
+Skipped items stay at the source, including items you cut or dragged to move.
+If every item conflicts, skipping leaves the whole selection in place.
+
+**Replace** applies to the listed destinations. It replaces matching files and
+merges matching folders. A conflict at another destination that appears after
+the check is reported as an error. **Cancel** leaves the entire batch untouched.
+
+## Symbolic links
+
+When a source contains a symbolic link, choose **Preserve link**, **Copy target contents**
+or **Skip**. Preserving keeps the stored target text, including relative and broken links.
+Copying target contents reads the resolved source within the current authorization.
+Cycles and source/destination overlaps stop following that link. Plugin transfers also
+keep followed targets within the originally selected source tree.
+
+The **Apply this choice to all links in this batch** switch covers one paste, drop or
+upload operation. Saved choices remain with paused tasks. A new operation asks again.
+In transfer settings, **Before copying** is the default and finishes batch questions
+before destination writes. **While copying** asks when each link is reached. Open
+**Review symbolic link** in the task to reopen a dismissed question.
+
+Unavailable choices are disabled. If the destination cannot create a link, the task
+asks again without silently switching to copying target contents. Windows link creation
+may require Developer Mode or appropriate privileges. Skipped paths appear in the task
+summary, which displays at most 100 paths. Preserve existing destination link protections
+by copying into ordinary destination directories.
+
+An interrupted link publication can retain an uncertain staging entry. The task reports
+its exact path and keeps the recovery record for review. Tunnelde does not infer ownership
+from a pathname or automatically delete an uncertain entry. Directory transfers publish
+individual entries, so earlier completed files remain after a later failure.
 
 ## Copy-based directory moves on Windows
 
@@ -206,11 +255,12 @@ preview another file with Space.
 
 ## Recover unsaved edits
 
-Enable **Settings → Editor → Recover unsaved edits after restart** on each device.
-It is off by default. Recovery stores unsaved text and its original contents in
-the application database, without encryption; it is separate from saving the file.
-This consent is not included in exported settings or profiles. Moving the database
-storage location also moves recovery records. Turning recovery off removes the
+**Settings → Editor → Recover unsaved edits after restart** is on by default on
+each device. Existing saved choices are preserved, including an explicit off
+setting. Recovery stores unsaved text and its original contents in the application
+database without encryption. Save files explicitly to update their original contents.
+This device preference is excluded from exported settings and profiles. Moving the
+database storage location also moves recovery records. Turning recovery off removes the
 records, although old database pages and backups may retain copies.
 
 The application checkpoints edits after a short idle interval. Closing the main

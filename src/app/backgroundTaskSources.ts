@@ -1,8 +1,8 @@
 import { registerBackgroundTaskSource, type BackgroundTask } from "@/lib/tasks/background";
 import { registerTaskPresentation } from "@/features/tasks/presentation";
 import { TransferBackgroundTask } from "@/features/sftp/transfers/TransferBackgroundTask";
-import { useTransfers } from "@/store/transfers";
-import { useMarketplace } from "@/store/marketplace";
+import { useTransfers } from "@/store/files/transfers";
+import { useMarketplace } from "@/store/plugins/marketplace";
 import { usePlugins } from "@/store/plugins";
 import i18n from "@/i18n/i18n";
 import { useEditorCleanup } from "@/store/editors/editorCleanup";
@@ -114,21 +114,36 @@ export function registerBackgroundTaskSources(): () => void {
                 status: ["failed", "cleanupPending"].includes(item.status)
                   ? "attention"
                   : item.status,
+                dismissed: item.status === "cleanupPending" && item.cleanupDismissed,
                 updatedAt: item.updatedAt,
                 execution: "native",
                 progress: item.retainedCreation
                   ? undefined
                   : { completed: item.transferred, total: item.total, unit: "bytes" },
-                actions: ["done", "cancelled", "failed"].includes(item.status)
-                  ? [
-                      {
-                        id: "clear",
-                        label: "",
-                        disabled: item.clearing,
-                        run: () => useTransfers.getState().clear(item.id),
-                      },
-                    ]
-                  : [],
+                actions: [
+                  ...(["done", "cancelled", "failed"].includes(item.status)
+                    ? [
+                        {
+                          id: "clear",
+                          label: "",
+                          disabled: item.clearing,
+                          run: () => useTransfers.getState().clear(item.id),
+                        },
+                      ]
+                    : []),
+                  {
+                    id: "forceRemove",
+                    label: "",
+                    disabled: item.clearing || item.changingVisibility,
+                    run: () => useTransfers.getState().removeTask(item.id, false),
+                  },
+                  {
+                    id: "delete",
+                    label: "",
+                    disabled: !item.cleanupDismissed || item.clearing || item.changingVisibility,
+                    run: () => useTransfers.getState().removeTask(item.id, true),
+                  },
+                ],
               }) as BackgroundTask,
           ),
       }),

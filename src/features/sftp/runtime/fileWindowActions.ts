@@ -1,20 +1,21 @@
-import type { PanelLease } from "@/lib/panels/windowProtocol";
+import type { PanelLease } from "@/lib/panels/native/windowProtocol";
 import type { FileWindowCommand } from "./fileWindowModel";
 import type { FsSource, FileEntry } from "@/lib/api/types";
 import type { FilePaneOptions } from "@/store/workspace";
 import { useWorkspace } from "@/store/workspace";
-import { useSsh } from "@/store/ssh";
-import { useFileClipboard } from "@/store/fileClipboard";
-import { useFilePreview } from "@/store/filePreview";
-import { useSearchRoots } from "@/store/searchRoots";
+import { useSsh } from "@/store/session/ssh";
+import { useFileClipboard } from "@/store/files/fileClipboard";
+import { useFilePreview } from "@/store/files/filePreview";
+import { useSearchRoots } from "@/store/files/searchRoots";
 import { usePlugins } from "@/store/plugins";
 import { api } from "@/lib/api/ipc";
-import { fileMenuCommands, runFileMenuCommand } from "@/lib/plugins/fileMenu";
-import { discoverMountedFileActions, revealMountedFile } from "@/lib/plugins/mountFileMenu";
+import { fileMenuCommands, runFileMenuCommand } from "@/lib/plugins/files/fileMenu";
+import { discoverMountedFileActions, revealMountedFile } from "@/lib/plugins/files/mountFileMenu";
 import { useFileWindowRegistrations } from "./fileWindowRegistration";
 import { fileWindowViews } from "./fileWindowPublication";
 import { writeFileViewPreferences } from "@/lib/files/preferences";
 import { pickFileWindowRemote } from "./fileWindowPicker";
+import { panelDirectorySessions, setOwnedDirectoryFavorite } from "./directoryFavoriteOwner";
 const invalid = () => {
   throw new Error("panel.window.staleOwner");
 };
@@ -73,6 +74,16 @@ export async function executeFileWindowAction(
   };
   switch (command.operation) {
     case "preference": {
+      if ("directoryFavorite" in command.data) {
+        const change = command.data.directoryFavorite;
+        if (!change || typeof change.sessionId !== "string") return invalid();
+        source({ kind: "remote", sessionId: change.sessionId });
+        const session = panelDirectorySessions(tab, registration.sessions).find(
+          (item) => item.id === change.sessionId,
+        );
+        await setOwnedDirectoryFavorite(session, change.path, change.saved);
+        return null;
+      }
       if (!Object.hasOwn(fileWindowViews(tab.id), command.data.key)) invalid();
       const v = command.data.view;
       if (

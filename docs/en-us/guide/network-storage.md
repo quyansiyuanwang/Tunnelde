@@ -184,8 +184,11 @@ bandwidth limits or guarantee a particular network speed.
 
 For directory copies without replacement, optimization also overlaps file preparation,
 data transfer and publication on the existing channels. Automatic mode processes up to
-four directory entries at once; manual concurrency selects 1, 2, 4 or 8. Nested trees
-share that limit instead of multiplying it at every level. The task shares a packet
+four entries at once, rising to eight for resumable copies with at least eight entries
+in the directory. Manual concurrency selects 1, 2, 4 or 8. Nested trees share that limit.
+Full small-file groups start immediately. Partial groups wait up to 10 ms for more files.
+Local copy buffers grow up to 1 MiB for large files, with smaller files retaining
+a 64 KiB minimum. These bounds limit memory use and do not promise a particular speed. The task shares a packet
 budget across these entries and combines their confirmed progress. A failure or
 cancellation stops queued entries and drains active writers before task cleanup.
 Overwrite tasks retain sequential atomic publication. The preparation pipeline
@@ -195,8 +198,9 @@ Before copying, Tunnelde scans the source tree to estimate its size. Remote scan
 file types and lengths supplied in directory listings, querying missing attributes
 separately. At most four metadata operations run across the tree; a smaller configured
 request budget is respected. Directory types are checked again before traversal.
-Unreadable folders, symbolic links, special files and incomplete required metadata
-stop preparation before the destination is created. The size is a progress estimate;
+Unreadable folders, special files and incomplete required metadata stop preparation
+before the destination is created. Symbolic links use the choices described in
+[Symbolic links](files.md#symbolic-links). The size is a progress estimate;
 individual files are still checked by the copy and resume protocol.
 
 Copy dispatch obtains each source file's type, size and modification time from
@@ -218,7 +222,7 @@ order. Pause/cancel also work while queued. Waiting does not consume file handle
 and cancelling or stopping a plugin releases its queue reservation. Restarted
 tasks remain paused until explicitly resumed.
 
-Concurrent segments use explicit file offsets over dedicated SFTP data channels. Uploads,
+On the SFTP data path, concurrent segments use explicit file offsets on dedicated channels. Uploads,
 downloads and remote-to-remote copies honor advertised server packet limits, handle short
 reads and do not prefetch past a segment boundary. Metadata and directory operations
 retain their own channels. Upload packet sizes use the server's advertised write limit
@@ -257,17 +261,38 @@ This optimization does not change move safety. A failed rename across remote
 filesystems does not authorize deleting a source file. Moves that cannot establish
 safe source removal retain the source and report the limitation.
 
+### Large-file transfers and replacement
+
+With transfer optimization enabled, eligible transfers of at least 8 MiB use a raw
+SSH exec data channel with 1 MiB ranges, including when compression is disabled.
+The worker allows at most 16 requests in flight. Hosts without a compatible Python 3
+worker fall back to SFTP for file data. When compression is enabled, Tunnelde may
+also compress blocks that pass its sampling checks.
+
+A resumable single-file upload or download of at least 8 MiB can also reuse data
+when you replace an existing file. Tunnelde compares
+SHA-256 hashes at matching offsets in blocks of up to 1 MiB. It copies matching
+bytes from the old destination into a separate staging file and sends the other
+blocks over SSH. The old file stays in place until publication. Inserting bytes
+near the start can shift later blocks and reduce reuse.
+
+Both optimizations use the temporary Python 3 worker described below. Neither
+endpoint needs rsync. Progress, speed and bandwidth limits count the full logical file size, including
+reused bytes. The displayed rate can exceed the network throughput.
+
 ### Adaptive transfer compression
 
 **Compress transfer data automatically** is enabled by default with transfer
 optimization. For ordinary block transfers, tasks totaling less than 256 KiB keep
 the standard SFTP path. Larger tasks sample up to 16 KiB each from the beginning, middle and end of the first source file.
-Sampling stops at the first region that cannot save at least 10%. Remote samples use
-explicit-offset reads without speculative prefetch, up to 48 KiB of payload overall.
-Interrupted sampling closes its read-only channel before falling back to SFTP. When all regions are compressible,
+Remote samples use explicit-offset reads without speculative prefetch and are issued together
+as one bounded batch, up to 48 KiB of payload overall. Local samples remain sequential.
+Sampling selection stops at the first region that cannot save at least 10%.
+Interrupted sampling closes its read-only channel and skips compression. When all regions are compressible,
 they try a temporary Python 3 worker over the existing authenticated SSH connection.
-Incompressible tasks retain the SFTP pipeline. Directory tasks reuse that initial
-transport choice; each subsequent block still decides whether compression helps.
+Smaller incompressible files use SFTP unless block reuse or small-file batching applies.
+Larger eligible transfers keep the raw SSH exec channel when compression is unhelpful.
+Directory tasks reuse that initial transport choice; each subsequent block still decides whether compression helps.
 It uses only the remote standard library, installs no scripts, starts no service,
 and exits when its SSH stream closes. Hosts without the required Python/POSIX file
 operations, exec access, or matching SFTP/exec home paths fall back to SFTP.
@@ -279,8 +304,8 @@ explicit offsets, shared request limits, bandwidth limits and durable checkpoint
 The worker opens existing regular files only; it never creates or truncates files.
 Compressed reads and writes validate their output lengths and reject truncated or
 trailing data. Pause, resume and cancellation use the same task-owned staging and
-cleanup rules as ordinary SFTP. Disable compression separately under Files if a host
-requires the standard SFTP data path. Changes apply on start or resume and travel
+cleanup rules as ordinary SFTP. To require the standard SFTP data path,
+disable transfer optimization under Files. Changes apply on start or resume and travel
 with settings profiles.
 
 Progress and speed describe original file bytes, including when fewer compressed
@@ -289,7 +314,7 @@ limits.
 
 ### Small-file archives
 
-Optimized directory copies can combine files up to 64 KiB into in-memory archives,
+Optimized directory copies can combine files up to 120 KiB into in-memory archives,
 with at most eight files and 1 MiB per archive. Uploads, downloads and remote copies
 use the same temporary Python worker requirements described above. No archive is
 written to disk or installed on the host. Archive members have numeric names and
@@ -511,21 +536,60 @@ after an application restart or privilege revocation.
 
 ## Local and remote port forwarding
 
-Open **Port forwarding** in the activity bar to view saved hosts and their running
-port count. Expand a host to manage its ports. Host details also provide access. Choose **Add forward**, then
-select **Access a remote service** or **Share a local service**. The editor separates
-the listening and service endpoints and names the computer that resolves each address.
-Names are optional and default to the service address and port. Choose **Save and
-start**, or **Save** to keep an inactive rule. Starting creates a dedicated background
-SSH connection when needed, using normal credential and host-key verification.
-Create or rename groups under a host and select the group when editing a rule. Rules
-in one group share one dedicated session; each other group and each ungrouped rule
-uses a separate session. Existing rules are initially ungrouped. Stop a rule before
-moving it, and move all rules out before deleting a group. The last listener releases
-its dedicated connection when stopped; **Start all** starts its inactive ports
-and **Disconnect** stops all of that host’s forwarding connections and ports. Existing terminal connections
-remain independent, and no SSH session selector is required. The forwarding panel
-can be dragged into any workspace group, collapsed and restored with its layout intact.
+Open **Port forwarding** in the activity bar. Use the sidebar icons to create a
+forwarding SSH host, import saved SSH hosts or create a host group. Forwarding
+hosts and their groups are independent of the **Hosts** sidebar. The column menu
+switches between tree and table views and controls the visible columns. In the
+unsorted tree, clear search before dragging to reorder or move hosts and groups.
+Use the host menu to mark a host as a favorite or move it to a group. To add
+a subgroup, use the parent group's menu. The tree lists favorite hosts in
+**Favorites**.
+
+**Import SSH hosts** searches saved hosts by name, address, username or port.
+Use keywords or add `@host:`, `@name:`, `@user:` or `@port:`. Selecting or clearing
+all during a search affects only the results currently shown. Changing the search
+keeps previously checked hosts, and the import button counts all checked hosts
+that are still available to import. You can still import that selection when
+the search has no matches. If some copies fail, retry the remaining selection. You can also open a forwarding copy from a saved SSH host's menu.
+
+In the main window, the start icon applies to the host on that row. The sidebar
+toolbar applies to all hosts, or to the matching hosts while a search is active.
+In tree view, the start icon on a group, **Favorites** or **Ungrouped** applies to
+the hosts in that section. A group includes matching hosts in its expanded and
+collapsed subgroups. Favorite hosts listed in **Favorites** belong to that section
+for batch actions.
+
+Search matches hosts. Use `@rule:` for a forwarding rule name or `@port:` for an
+SSH, listening or destination port. A match selects the host, and starting it
+applies to all its eligible saved port forwarding rules. Rules that are running,
+starting or retrying are skipped. Starting uses the usual SSH sign-in and host key checks. For a row or
+group with both startable and running rules, use its menu to stop the running
+rules. Stop asks for confirmation and leaves terminal and file sessions alone.
+The last listener on a dedicated forwarding connection releases that connection.
+
+A host with both port forwards and proxy groups uses its row shortcut for
+port forwarding and offers separate proxy start
+and stop actions in **More**. A proxy-only host shows the proxy start or
+stop shortcut on its row. Each action affects only its own type of forwarding.
+`@rule:` also matches proxy group names, and `@port:` matches enabled
+proxy listener ports. These matches select hosts for the action you choose.
+
+Select a sidebar host to open its port forwarding and proxy forwarding settings
+in a workspace tab. Switch hosts from the sidebar. Edit or delete the host from
+the **Port forwarding** toolbar's More menu. In a separate native window, use
+the host list to switch details or open **Import SSH hosts**.
+
+In the host detail, choose **Add forward**, then **Access a remote service** or
+**Share a local service**. The editor labels the listening and service endpoints
+and the computer that resolves each address. The optional name defaults to the
+service address and port. Choose **Save and start** or **Save** to keep an inactive
+rule. Rule groups in the detail organize rules for a single host. Rules in one
+group share a dedicated SSH session. Each other group and each ungrouped rule uses
+a separate session. Stop a rule before moving it and move all rules out before
+deleting a rule group. After changing connection settings, stop and restart the
+whole rule group so it uses one route. **Disconnect** stops that host's forwarding
+connections and their listeners. The forwarding panel can be moved into a workspace group,
+collapsed and restored with its layout intact.
 
 | Direction                       | Listener      | Destination is reached from |
 | ------------------------------- | ------------- | --------------------------- |
@@ -577,6 +641,12 @@ The bottom-left connection count appears beside the saved host count. Click it f
 session count and each session's purpose (terminal, background or forwarding), address,
 connection time and session ID. Multiple connections to the same host appear separately.
 
+To open a fresh terminal after a disconnect, click the connection count, expand
+**Recently ended** and choose **Reconnect**. This is available during the current app
+run for saved SSH terminals whose username, address and port still match. Follow any
+sign-in or host key prompts in the main window. The new session starts with an empty
+terminal and does not replay commands from the previous session.
+
 ## SSHFS plugins
 
 The desktop provides native mount APIs that compatible plugins can use. Install a
@@ -624,6 +694,10 @@ with a source switch. Local text is bounded to 512 KiB and remote text to the ex
 2 MiB read limit. Unsupported or binary files report a preview error. Remote previews
 use the selected pane's SSH session. Close returns focus to the file list; the footer
 can open a local file with the OS or edit the selected text file.
+
+The first time you view source code or rendered Markdown in a window, a loading
+message may appear briefly. If the viewer fails to load, choose **Retry** in the
+preview to try again without reopening the file.
 
 Install a compatible preview provider from the marketplace for images, audio,
 video, PDF and other supported formats. Provider runtime and permission requirements

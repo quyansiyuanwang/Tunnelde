@@ -6,22 +6,22 @@ import { useTranslation } from "react-i18next";
 
 import { useColumnReorder } from "@/components/ui/display/useColumnReorder";
 
-import type { FileEntry, FsSource } from "@/lib/api/types";
+import type { FsSource } from "@/lib/api/types";
 import { type FilesChanged } from "@/lib/events/domain";
 import { type TypeSelectState } from "@/lib/files/typeSelect";
 
 import { LOCAL_SOURCE, sourceKey } from "@/lib/files/fs";
 import { fileViewPreferenceKey } from "@/lib/files/preferences";
-import { createGroupedFileViewSelector, type FileViewPreferences } from "@/lib/files/view";
+import type { FileViewPreferences } from "@/lib/files/view";
 
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
 
-import { beginFilePaneDrag } from "@/lib/session/filePaneDrag";
-import { usePointerDrag } from "@/lib/session/usePointerDrag";
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { beginFilePaneDrag } from "@/lib/session/drag/filePaneDrag";
+import { usePointerDrag } from "@/lib/session/drag/usePointerDrag";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 import {
   EMPTY,
-  NO_ENTRIES,
+  createPaneViewSelector,
   other,
   PANE_IDS,
   SINGLE_PANE_IDS,
@@ -29,6 +29,7 @@ import {
   type PaneModel,
   type PaneState,
 } from "./model";
+import { scrollVirtualListToKey } from "./virtualList";
 
 export type SftpPageModelProps = SftpPageProps & { services: FilePageServices };
 
@@ -42,7 +43,8 @@ export function useSftpPageModel({
   const { t, i18n } = useTranslation();
   const isSingle = !!single;
   const visiblePaneIds = single ? SINGLE_PANE_IDS : PANE_IDS;
-  const { sessions, hosts, clip, settings, highlights, resolveFileIcon } = services.useModel();
+  const { sessions, hosts, directoryFavorites, clip, settings, highlights, resolveFileIcon } =
+    services.useModel();
   const session = sessions.find((item) => item.id === sessionId) ?? null;
   const {
     fs,
@@ -114,7 +116,7 @@ export function useSftpPageModel({
     prefetchCollator.current = collator;
   }, [collator]);
   const viewSelectors = useMemo(
-    () => ({ a: createGroupedFileViewSelector(), b: createGroupedFileViewSelector() }),
+    () => ({ a: createPaneViewSelector(), b: createPaneViewSelector() }),
     [],
   );
 
@@ -264,6 +266,7 @@ export function useSftpPageModel({
         (element) =>
           wanted ? element.dataset.path === wanted : element.classList.contains("is-creating"),
       );
+      if (!row && wanted && scrollVirtualListToKey(body, `entry:${wanted}`)) return;
       if (row && typeof row.scrollIntoView === "function") {
         row.scrollIntoView({ block: "nearest", inline: "nearest" });
       }
@@ -271,7 +274,7 @@ export function useSftpPageModel({
     });
   }, []);
 
-  const { load, preloader, cache, prefetch, cacheKey, remember } = useSftpListing({
+  const { load, invalidate, readBranch, prefetch, cacheKey } = useSftpListing({
     services,
     viewSelectors,
     panesRef,
@@ -344,8 +347,7 @@ export function useSftpPageModel({
       // Coalesce a batch's completion events into one read per visible pane.
       timer = window.setTimeout(() => {
         timer = undefined;
-        preloader.current?.invalidate();
-        cache.current.clear();
+        invalidate();
         for (const id of affected) void load(id, requested.current[id].path);
         affected.clear();
       }, 50);
@@ -356,7 +358,7 @@ export function useSftpPageModel({
       lifetime.abort();
       window.clearTimeout(timer);
     };
-  }, [cache, instanceId, load, preloader, visiblePaneIds, sameFilesystem, services.events]);
+  }, [invalidate, instanceId, load, visiblePaneIds, sameFilesystem, services.events]);
 
   // Keep a detached remote panel available for reconnecting after its session ends.
   useEffect(() => {
@@ -437,52 +439,21 @@ export function useSftpPageModel({
 
   const renderedEntries = useMemo(
     () => ({
-      a: viewSelectors.a(
-        panes.a.state.listing?.entries ?? NO_ENTRIES,
-        panes.a.view,
-        collator,
-        panes.a.state.revealedPaths,
-        { query: panes.a.state.filter, kind: panes.a.state.filterKind },
-        panes.a.state.collapsedGroups,
-      ),
-      b: viewSelectors.b(
-        panes.b.state.listing?.entries ?? NO_ENTRIES,
-        panes.b.view,
-        collator,
-        panes.b.state.revealedPaths,
-        { query: panes.b.state.filter, kind: panes.b.state.filterKind },
-        panes.b.state.collapsedGroups,
-      ),
+      a: viewSelectors.a(panes.a, collator),
+      b: viewSelectors.b(panes.b, collator),
     }),
     [panes, collator, viewSelectors],
   );
 
-  const visibleEntries = (id: PaneId): FileEntry[] => {
-    const state = panesRef.current[id].state;
-    return viewSelectors[id](
-      state.listing?.entries ?? NO_ENTRIES,
-      panesRef.current[id].view,
-      collator,
-      state.revealedPaths,
-      { query: state.filter, kind: state.filterKind },
-      state.collapsedGroups,
-    ).entries;
-  };
+  // Column activation can replace the listing before the same event selects a row.
+  const currentView = (id: PaneId) => viewSelectors[id](panesRef.current[id], collator);
 
   const updateView = useCallback(
     (id: PaneId, change: Partial<FileViewPreferences>, stateChange: Partial<PaneState> = {}) => {
       const current = panesRef.current[id];
       const view = { ...current.view, ...change };
       const state = { ...current.state, revealedPaths: [], ...stateChange };
-      const entries = viewSelectors[id](
-        state.listing?.entries ?? NO_ENTRIES,
-        view,
-        collator,
-        state.revealedPaths,
-        { query: state.filter, kind: state.filterKind },
-        state.collapsedGroups,
-      ).entries;
-      const visible = new Set(entries.map((entry) => entry.path));
+      const { positions: visible } = viewSelectors[id]({ ...current, view, state }, collator);
       const next = {
         ...panesRef.current,
         [id]: {
@@ -512,7 +483,6 @@ export function useSftpPageModel({
     beginColumnResize,
     beginFilePaneDrag,
     bodies,
-    cache,
     cacheKey,
     canonicalSessions,
     checkpointKey,
@@ -522,7 +492,9 @@ export function useSftpPageModel({
     columnScroll,
     confirm,
     copyText,
+    currentView,
     dateFormatter,
+    directoryFavorites,
     discoverMountedFileActions,
     dropTarget,
     fileMenuCommands,
@@ -535,6 +507,7 @@ export function useSftpPageModel({
     i18n,
     initialSinglePath,
     initialized,
+    invalidate,
     instanceId,
     isSingle,
     keyForSource,
@@ -552,11 +525,10 @@ export function useSftpPageModel({
     patch,
     prefetch,
     prefetchCollator,
-    preloader,
     preferenceCache,
     preferenceKey,
     preferencesFor,
-    remember,
+    readBranch,
     rememberColumnScroll,
     remotePane,
     renderedEntries,
@@ -588,7 +560,6 @@ export function useSftpPageModel({
     typeSelectStateRef: typeSelectState,
     updateView,
     viewSelectors,
-    visibleEntries,
     visiblePaneIds,
     watchCutCompletion,
   };

@@ -1,3 +1,4 @@
+import type { TransferBatch } from "@/lib/api/transfers";
 import { api } from "@/lib/api/ipc";
 import type { FsSource, Listing, TextFile } from "@/lib/api/types";
 
@@ -17,6 +18,9 @@ export function sameSource(left: FsSource, right: FsSource): boolean {
  */
 export type FileSystemBackend = Pick<
   typeof api,
+  | "filesHistory"
+  | "filesUndo"
+  | "filesForget"
   | "localList"
   | "sftpList"
   | "localHome"
@@ -40,6 +44,17 @@ export type FileSystemBackend = Pick<
 /** A renderer may supply a leased backend. No fallback to global IPC is allowed. */
 export function createFileSystem(api: FileSystemBackend) {
   return {
+    history(source: FsSource) {
+      return api.filesHistory(source.kind === "local" ? null : source.sessionId);
+    },
+    forget(source: FsSource, id: string) {
+      return api.filesForget(source.kind === "local" ? null : source.sessionId, id);
+    },
+    undo(source: FsSource, id: string, redo = false) {
+      return redo
+        ? api.filesUndo(source.kind === "local" ? null : source.sessionId, id, true)
+        : api.filesUndo(source.kind === "local" ? null : source.sessionId, id);
+    },
     list(source: FsSource, path?: string | null): Promise<Listing> {
       return source.kind === "local"
         ? api.localList(path ?? null)
@@ -66,10 +81,14 @@ export function createFileSystem(api: FileSystemBackend) {
         : api.sftpRename(source.sessionId, from, to, overwrite);
     },
 
-    remove(source: FsSource, path: string, isDir: boolean): Promise<void> {
+    remove(source: FsSource, path: string, isDir: boolean, permanent = false): Promise<void> {
       return source.kind === "local"
-        ? api.localDelete(path, isDir)
-        : api.sftpDelete(source.sessionId, path, isDir);
+        ? permanent
+          ? api.localDelete(path, isDir, true)
+          : api.localDelete(path, isDir)
+        : permanent
+          ? api.sftpDelete(source.sessionId, path, isDir, true)
+          : api.sftpDelete(source.sessionId, path, isDir);
     },
 
     copy(source: FsSource, from: string, to: string, overwrite = false): Promise<void> {
@@ -85,10 +104,13 @@ export function createFileSystem(api: FileSystemBackend) {
       toPath: string,
       removeSource: boolean,
       overwrite = false,
+      batch?: TransferBatch,
     ): Promise<string> {
       const fromSession = from.kind === "local" ? null : from.sessionId;
       const toSession = to.kind === "local" ? null : to.sessionId;
-      return api.fsTransfer(fromSession, fromPath, toSession, toPath, removeSource, overwrite);
+      return batch
+        ? api.fsTransfer(fromSession, fromPath, toSession, toPath, removeSource, overwrite, batch)
+        : api.fsTransfer(fromSession, fromPath, toSession, toPath, removeSource, overwrite);
     },
 
     readText(source: FsSource, path: string, encoding?: string): Promise<TextFile | null> {

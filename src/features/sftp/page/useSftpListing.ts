@@ -9,9 +9,14 @@ import { columnAncestors } from "@/lib/files/navigation";
 import { parentOf, sameSource } from "@/lib/files/dnd";
 import { createPrefetchQueue } from "@/lib/files/prefetch";
 
-import type { createGroupedFileViewSelector } from "@/lib/files/view";
 import type { RefObject } from "react";
-import { type PaneId, type PaneModel, type PaneState } from "./model";
+import {
+  revealDirectory,
+  type createPaneViewSelector,
+  type PaneId,
+  type PaneModel,
+  type PaneState,
+} from "./model";
 export function useSftpListing({
   services,
   viewSelectors,
@@ -27,7 +32,7 @@ export function useSftpListing({
   mountedRef,
 }: {
   services: FilePageServices;
-  viewSelectors: Record<PaneId, ReturnType<typeof createGroupedFileViewSelector>>;
+  viewSelectors: Record<PaneId, ReturnType<typeof createPaneViewSelector>>;
   panesRef: RefObject<Record<PaneId, PaneModel>>;
   prefetchCollatorRef: RefObject<Intl.Collator>;
   fs: FilePageServices["fs"];
@@ -41,7 +46,7 @@ export function useSftpListing({
 }) {
   const cache = useRef(new Map<string, Listing>());
   const cacheKey = (source: FsSource, path: string) =>
-    `${source.kind === "local" ? "local" : `remote:${source.sessionId}`}|${path}`;
+    JSON.stringify([source.kind === "local" ? null : source.sessionId, path]);
   const remember = useCallback((source: FsSource, listing: Listing) => {
     cache.current.set(cacheKey(source, listing.path), listing);
     if (cache.current.size > 64) {
@@ -53,6 +58,28 @@ export function useSftpListing({
   }, []);
 
   const preloader = useRef<ReturnType<typeof createPrefetchQueue<Listing>> | null>(null);
+  // Explicit tree expansion can join a speculative read, even in the other pane.
+  const pending = useRef(new Map<string, Promise<Listing>>());
+  const readBranch = useCallback(
+    async (source: FsSource, path: string) => {
+      const key = cacheKey(source, path);
+      const existing = cache.current.get(key) ?? pending.current.get(key);
+      if (existing) return existing;
+      const request = fs.list(source, path);
+      pending.current.set(key, request);
+      try {
+        return await request;
+      } finally {
+        if (pending.current.get(key) === request) pending.current.delete(key);
+      }
+    },
+    [fs],
+  );
+  const invalidate = useCallback(() => {
+    preloader.current?.invalidate();
+    pending.current.clear();
+    cache.current.clear();
+  }, []);
   useEffect(() => {
     const queue = createPrefetchQueue<Listing>({
       enabled: () => {
@@ -81,14 +108,7 @@ export function useSftpListing({
       const count = preferences.preloadCount;
       const targets = [
         parentOf(listing.path),
-        ...viewSelectors[id](
-          listing.entries,
-          panesRef.current[id].view,
-          prefetchCollatorRef.current,
-          panesRef.current[id].state.revealedPaths,
-          { query: panesRef.current[id].state.filter, kind: panesRef.current[id].state.filterKind },
-          panesRef.current[id].state.collapsedGroups,
-        )
+        ...viewSelectors[id](panesRef.current[id], prefetchCollatorRef.current, listing)
           .entries.filter((entry) => entry.isDir)
           .slice(0, count)
           .map((entry) => entry.path),
@@ -97,12 +117,12 @@ export function useSftpListing({
         id,
         [...new Set(targets)].map((target) => ({
           key: cacheKey(source, target),
-          read: () => fs.list(source, target),
+          read: () => readBranch(source, target),
           commit: (child) => remember(source, child),
         })),
       );
     },
-    [preloader, remember, viewSelectors, fs, services, panesRef, prefetchCollatorRef],
+    [preloader, remember, viewSelectors, readBranch, services, panesRef, prefetchCollatorRef],
   );
 
   useEffect(() => {
@@ -132,16 +152,21 @@ export function useSftpListing({
       override?: FsSource,
       historyIndex?: number,
     ): Promise<Listing | null> => {
-      const source = override ?? panesRef.current[id].source;
-      const previousListing = panesRef.current[id].state.listing;
-      const previousAncestors = panesRef.current[id].state.ancestors;
-      const previousPath = panesRef.current[id].state.listing?.path;
+      const pane = panesRef.current[id];
+      const source = override ?? pane.source;
+      const previousListing = pane.state.listing;
+      const previousAncestors = pane.state.ancestors;
+      const previousPath = previousListing?.path;
       const destination = path ?? null;
+      const repeating = pane.state.busy && requestedRef.current[id].path === destination;
+      const refreshTree =
+        pane.view.filesTreeOpen && previousPath && (previousPath === destination || repeating);
+      if (refreshTree) {
+        invalidate();
+        patch(id, { treeRevision: (pane.state.treeRevision ?? 0) + 1 });
+      }
       const targetHistoryIndex =
-        historyIndex ??
-        (panesRef.current[id].state.busy && requestedRef.current[id].path === destination
-          ? requestedRef.current[id].historyIndex
-          : undefined);
+        historyIndex ?? (repeating ? requestedRef.current[id].historyIndex : undefined);
       requestedRef.current[id] = { path: destination, historyIndex: targetHistoryIndex };
       const version = ++requestsRef.current[id];
       const release = preloader.current?.foreground(id, path ? cacheKey(source, path) : undefined);
@@ -158,7 +183,11 @@ export function useSftpListing({
         patch(id, { busy: true, error: null });
       }
       try {
-        const listing = await fs.list(source, path ?? null);
+        const expanding =
+          path && pane.view.filesTreeOpen && path !== previousPath && !pane.state.busy
+            ? pending.current.get(cacheKey(source, path))
+            : undefined;
+        const listing = await (expanding ?? fs.list(source, path ?? null));
         const ancestors = columnAncestors(previousAncestors, previousListing, listing);
         // Refresh visible parent columns after mutations or an explicit refresh.
         if (
@@ -205,6 +234,9 @@ export function useSftpListing({
             : (selectedPaths[0] ?? null);
         patch(id, {
           listing,
+          ...(!sameDirectory && panesRef.current[id].view.filesTreeOpen
+            ? { tree: revealDirectory(current.tree, source, listing.path) }
+            : {}),
           ancestors,
           selectedPaths,
           anchor,
@@ -235,6 +267,7 @@ export function useSftpListing({
     },
     [
       cache,
+      invalidate,
       patch,
       prefetch,
       preloader,
@@ -246,5 +279,5 @@ export function useSftpListing({
       requestsRef,
     ],
   );
-  return { load, preloader, cache, prefetch, cacheKey, remember };
+  return { load, invalidate, readBranch, prefetch, cacheKey };
 }

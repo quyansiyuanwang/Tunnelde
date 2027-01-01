@@ -1,20 +1,21 @@
-import { loadHabitDetails } from "@/store/habitDetails";
-import { resetHabits, useHabits } from "@/store/habits";
-import { mainFontServices } from "../FontSettings";
+import { connectionClientSettings } from "@/lib/api/connections/clients";
+import { loadHabitDetails } from "@/store/habits/habitDetails";
+import { resetHabits, useHabits } from "@/store/habits/habits";
+import { mainFontServices } from "../appearance/FontSettings";
 import type { NetworkSettingsServices } from "../components/NetworkSettingsView";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api/ipc";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { useUpdates, matchingUpdateState, updateHistoryKey } from "@/store/updates";
-import { useNavigation } from "@/store/navigation";
+import { useNavigation } from "@/store/workspace/navigation";
 import { usePlugins } from "@/store/plugins";
-import type { ConfirmOptions } from "@/store/dialogs";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
 import { confirmSettingsInMain } from "./confirmation";
-import { useRestartPrompt } from "@/store/restartPrompt";
-import { mainSettingsPageServices } from "../mainSettingsPageServices";
-import { mainSettingsProfilesServices } from "../SettingsProfiles";
-import { mainStorageSettingsServices } from "../StorageSettings";
-import { mainKeyboardShortcutsServices } from "../KeyboardShortcuts";
+import { useRestartPrompt } from "@/store/ui/restartPrompt";
+import { mainSettingsPageServices } from "../runtime/mainSettingsPageServices";
+import { mainSettingsProfilesServices } from "../profiles/SettingsProfiles";
+import { mainStorageSettingsServices } from "../storage/StorageSettings";
+import { mainKeyboardShortcutsServices } from "../keyboard/KeyboardShortcuts";
 import { mainPluginSourceServices } from "@/features/plugins/components/PluginSettingsSection";
 import { mainPluginSecurityServices } from "@/features/plugins/components/PluginSecuritySection";
 import { mainNodeRuntimeServices } from "@/features/plugins/components/NodeRuntimeSection";
@@ -168,9 +169,12 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
   };
   const handlers: OwnerHandlers = useMemo(
     () => ({
+      connectionClient: connectionClientSettings,
+      knownHosts_list: () => api.knownHostsList(),
+      knownHosts_forget: (entry) => api.knownHostsForget(entry.host, entry.port, entry),
       habitsReset: resetHabits,
       habitsDetails: loadHabitDetails,
-      jsonPreference: (patch) => useSettings.getState().updateJson(patch),
+      openJson: () => mainSettingsPageServices.openJson(),
       preference: (patch) => useSettings.getState().update(patch),
       reset: () => useSettings.getState().reset(),
       section: (section) => useNavigation.getState().selectSettings(section),
@@ -232,7 +236,7 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
       cssImport: () => api.importCss(),
       cssExport: (text) => api.exportCss(text),
       updateCheck: (force) => useUpdates.getState().check(force),
-      updateInstall: () => useUpdates.getState().install(),
+      updateInstall: (rollback) => useUpdates.getState().install(rollback),
       updateSkip: () => useUpdates.getState().skip(),
       releaseHistory: () => api.releaseHistory(),
       updateHistory: (retry) => useUpdates.getState().loadHistory(retry),
@@ -252,6 +256,11 @@ export function SettingsWindowOwner({ show }: { show: () => Promise<unknown> }) 
       profile_apply: mainSettingsProfilesServices.apply,
       profile_importFile: mainSettingsProfilesServices.importFile,
       profile_exportFile: mainSettingsProfilesServices.exportFile,
+      profile_reviewHosts: async (token) => {
+        await show();
+        lifetime.signal().throwIfAborted();
+        await mainSettingsProfilesServices.reviewHosts(token);
+      },
       network_setDefaultProxy: (value) => {
         const owner = useSettings.getState();
         return owner.update({

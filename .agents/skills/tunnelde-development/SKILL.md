@@ -1,13 +1,32 @@
 ---
 name: tunnelde-development
-description: Apply Tunnelde development rules when planning, implementing, or reviewing a repository change that adds or changes a rule, touches a documented contract, or fixes a regression. Not for end-user support.
+description: Select independent workflows for Tunnelde repository tasks and find the product contracts that govern a change.
 ---
 
-# Enforce Tunnelde development rules
+# Select Tunnelde workflows
 
-**In the same change, turn every automatable rule or fixed violation into an executable constraint checked by required CI.** Do not substitute wording in a document, a prompt, or a checklist for a check that can fail.
+Read the [development conventions](../../../docs/en-us/development/working-agreements.md)
+before planning changes. Use the [contract map](references/contracts.md) for ownership,
+compatibility and lifecycle requirements. Each workflow below can be used directly.
+Select only the requested outcomes and pass the relevant diff or evidence between them.
 
-1. Before planning, find the applicable [development conventions](../../../docs/en-us/development/working-agreements.md) and the affected bilingual contract. Look for existing tests or CI steps you can strengthen before creating a new suite.
-2. Prefer a type, shared entry point, or validation boundary that prevents the invalid state. Use lint or contract checks for structural invariants and behavior tests for regressions. Exercise permitted behavior and a representative violation; assert the outcome at the layer that owns it, not the implementation's spelling.
-3. If the rule text changes, update both locales and the relevant `!rule-id` definition beside the normative prose. Maintain `!check` / `!case` bindings and `!manual-reason` / `!manual-acceptance` once in the English definition; the Chinese definition links to it with `!evidence`. Follow the [Markdown field format](../../../scripts/contracts/development/README.md), inspect the behavioral evidence, then run `pnpm generate`. Ordinary sections are indexed automatically. For a genuinely manual part, record why automation is not equivalent and the observable acceptance criterion. Do not mark an automated gap as manual.
-4. Run `pnpm check:dev-rules`, the enforcing tests, and the relevant checks in the development conventions. Report what ran and what still requires native, external, or manual acceptance. In review, a bound test that would pass when the behavior is broken does not cover the rule.
+| Outcome | Workflow |
+| --- | --- |
+| Add a capability | [Feature development](../tunnelde-feature-development/SKILL.md) |
+| Restore supported behavior | [Bug fix](../tunnelde-bug-fix/SKILL.md) |
+| Preserve behavior while reorganizing code | [Refactoring](../tunnelde-refactoring/SKILL.md) |
+| Assess a change and report findings | [Code review](../tunnelde-code-review/SKILL.md) |
+| Run checks and establish acceptance | [Verification](../tunnelde-verification/SKILL.md) |
+| Change a project requirement or its evidence | [Rule maintenance](../tunnelde-rule-maintenance/SKILL.md) |
+| Extend, split or retire workflow guidance | [Skill maintenance](../tunnelde-skill-maintenance/SKILL.md) |
+| Record an isolated local change | [Commit](../tunnelde-commit/SKILL.md) |
+| Push a branch or submit a contribution | [PR delivery](../tunnelde-pr-delivery/SKILL.md) |
+| Investigate or follow a CI run | [CI](../tunnelde-ci/SKILL.md) |
+| Merge an ordinary contribution into dev | [PR merge](../tunnelde-pr-merge/SKILL.md) |
+| Prepare a public Beta snapshot | [Beta](../tunnelde-beta/SKILL.md) |
+| Promote a reviewed dev snapshot to stable | [Stable promotion](../tunnelde-release/SKILL.md) |
+| Resume an interrupted publication | [Release recovery](../tunnelde-release-recovery/SKILL.md) |
+
+For example, a local regression fix combines bug fixing with verification. A request
+to review a PR can stop at findings. A request to publish a fix for review adds a commit
+and PR delivery. Opening a PR carries no authority to merge or release.

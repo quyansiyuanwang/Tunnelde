@@ -223,27 +223,57 @@ async fn run(call: Arc<Call>, operation: Operation) -> AppResult<Value> {
                 .await?;
             Value::Null
         }
+        Operation::History { source } => encode(
+            crate::services::files::history::list(
+                &call.app,
+                endpoint(source, String::new()).session,
+            )
+            .await?,
+        )?,
+        Operation::Forget { source, id } => {
+            crate::services::files::history::forget(
+                &call.app,
+                endpoint(source, String::new()).session,
+                id,
+            )
+            .await?;
+            Value::Null
+        }
+        Operation::Undo { source, id, redo } => {
+            let session = endpoint(source, String::new()).session;
+            if redo {
+                crate::services::files::history::redo(&call.app, session, id).await?;
+            } else {
+                crate::services::files::history::undo(&call.app, session, id).await?;
+            }
+            Value::Null
+        }
         Operation::Remove {
-            source: Source::Remote { session_id },
+            source,
             path,
+            permanent,
             ..
         } => {
-            mutations::delete(&call.app, &session_id, path, RemotePolicy(call.clone())).await?;
+            let session = endpoint(source, String::new()).session;
+            if permanent {
+                crate::services::files::history::purge(&call.app, session, path).await?;
+            } else {
+                crate::services::files::history::remove(&call.app, session, path).await?;
+            }
             Value::Null
         }
         Operation::Rename {
-            source: Source::Remote { session_id },
+            source,
             from,
             to,
             overwrite,
         } => {
-            mutations::rename(
+            crate::services::files::history::rename(
                 &call.app,
-                &session_id,
+                endpoint(source, String::new()).session,
                 from,
                 to,
                 overwrite,
-                RemotePolicy(call.clone()),
             )
             .await?;
             Value::Null
@@ -262,6 +292,7 @@ async fn run(call: Arc<Call>, operation: Operation) -> AppResult<Value> {
                 false,
                 overwrite,
                 WorkLifetime::authorized(call.clone()),
+                None,
             )?
             .wait()
             .await?;
@@ -274,6 +305,7 @@ async fn run(call: Arc<Call>, operation: Operation) -> AppResult<Value> {
             to_path,
             remove_source,
             overwrite,
+            batch,
         } => {
             call.with_current(|| Ok(()))?;
             let task = files::start_panel_transfer(
@@ -283,6 +315,7 @@ async fn run(call: Arc<Call>, operation: Operation) -> AppResult<Value> {
                 remove_source,
                 overwrite,
                 WorkLifetime::authorized(call.clone()),
+                batch,
             )?;
             // Dropping this delivery receipt does not cancel the worker. The
             // registry observation and actual worker both retain the origin.
@@ -323,6 +356,7 @@ async fn local_operation(budget: &Budget, operation: Operation) -> AppResult<Val
                     source: Source::Local {},
                     path,
                     is_dir,
+                    ..
                 } => files::local_delete(path, is_dir)?,
                 // Atomic rename only. Copy-based cross-volume/merge fallback needs
                 // its own retained transfer owner, not an unguarded retry.

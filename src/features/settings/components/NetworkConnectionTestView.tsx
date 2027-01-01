@@ -8,7 +8,7 @@ import { Select } from "@/components/ui/form/Select";
 import { presentError } from "@/lib/api/errors";
 import type { NetworkConnectionQuality, NetworkSettings } from "@/lib/api/network";
 import { useLocalControlState, type SettingsControlState } from "./controlState";
-import "../networkConnectionTest.css";
+import "../network/networkConnectionTest.css";
 
 export interface NetworkConnectionTestServices {
   test(proxy: string, host: string, port: number): Promise<NetworkConnectionQuality>;
@@ -77,7 +77,11 @@ export function NetworkConnectionTestView({
             }).format(value),
           });
   return (
-    <section className="network-settings__section" aria-labelledby={`${id}-title`}>
+    <section
+      id="settings-network-test"
+      className="network-settings__section settings-anchor"
+      aria-labelledby={`${id}-title`}
+    >
       <div className="network-settings__head">
         <h3 id={`${id}-title`}>{t("network.test")}</h3>
       </div>

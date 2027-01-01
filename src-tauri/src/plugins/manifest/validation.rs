@@ -39,6 +39,9 @@ impl PluginManifest {
         if let Some(configuration) = &self.configuration {
             configuration.validate()?;
         }
+        if let Some(localization) = &self.localization {
+            localization.validate(self.configuration.as_ref())?;
+        }
         if let Some(schema) = &self.host_fields {
             schema.validate()?;
             if !self
@@ -92,6 +95,9 @@ impl PluginManifest {
         }
         if !super::super::file_icons::valid_themes(&self.file_icon_themes) {
             return Err(AppError::validation("plugin.fileIcons.invalid"));
+        }
+        if !valid_application_icons(dir, &self.application_icons) {
+            return Err(AppError::validation("plugin.applicationIcons.invalid"));
         }
         if !valid_tags(&self.tags) {
             return Err(AppError::validation("plugin.tags.invalid"));
@@ -384,6 +390,7 @@ impl PluginManifest {
             Some("theme") => {
                 if (self.themes.is_empty()
                     && self.file_icon_themes.is_empty()
+                    && self.application_icons.is_empty()
                     && self.file_previews.is_empty())
                     || !self.main.is_empty()
                     || !self.commands.is_empty()
@@ -399,4 +406,24 @@ impl PluginManifest {
         entry_path(dir, &self.main)?;
         Ok(())
     }
+}
+
+fn valid_application_icons(dir: &Path, icons: &[PluginApplicationIcon]) -> bool {
+    let mut ids = std::collections::HashSet::new();
+    icons.len() <= 8
+        && icons.iter().all(|icon| {
+            valid_id(&icon.id)
+                && ids.insert(&icon.id)
+                && !icon.name.trim().is_empty()
+                && icon.name.len() <= 120
+                && [
+                    Some(icon.renderer.as_str()),
+                    icon.window.as_deref(),
+                    icon.tray.as_deref(),
+                    icon.macos_template.as_deref(),
+                ]
+                .into_iter()
+                .flatten()
+                .all(|path| crate::plugins::application_icons::read(dir, path).is_some())
+        })
 }

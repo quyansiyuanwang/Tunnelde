@@ -2,7 +2,7 @@ import type { UnlistenFn } from "@tauri-apps/api/event";
 import { FitAddon } from "@xterm/addon-fit";
 import { SerializeAddon } from "@xterm/addon-serialize";
 import { Terminal } from "@xterm/xterm";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TerminalViewServices } from "./terminalViewServices";
 
 import { presentError } from "@/lib/api/errors";
@@ -11,7 +11,7 @@ import type { TerminalBridge } from "@/lib/extensions/terminal/bridge";
 import { createTerminalBridge } from "@/lib/extensions/terminal/bridge";
 import { consumeInput, type CommandCapture } from "@/lib/session/terminalInput";
 import { decodeBase64 } from "@/lib/text/base64";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import type { TFunction } from "i18next";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { bindTerminalClipboard } from "./terminalClipboard";
@@ -61,6 +61,11 @@ export function useTerminalSession({
   } | null>;
   focus: () => void;
 }) {
+  const [ready, setReady] = useState<{ sessionId: string; instance: Terminal } | null>(null);
+  const suggestions = useRef<{
+    accept: (event: KeyboardEvent) => boolean;
+    clear: () => void;
+  } | null>(null);
   useEffect(() => {
     const element = containerRef.current;
     if (!element) {
@@ -123,6 +128,7 @@ export function useTerminalSession({
       }
     };
     let observer: ResizeObserver | null = null;
+    let observedSize: { width: number; height: number } | null = null;
     const inputWriter = createTerminalInputWriter(
       (data) => serviceRef.current.io.sshWrite(sessionId, data),
       (error) => {
@@ -206,6 +212,7 @@ export function useTerminalSession({
           }),
         prepare: async () => {
           checkpointingRef.current = true;
+          suggestions.current?.clear();
           terminalBridge.update({ status: "suspended" });
           await inputWriter.drain();
           const barrier = ended ? sequence : await serviceRef.current.io.sshDetach(sessionId);
@@ -319,6 +326,11 @@ export function useTerminalSession({
         checkpointingRef,
         copy,
         paste,
+        acceptSuggestion: (event) =>
+          activeRef.current &&
+          serviceRef.current.settings.read().terminalCommandSuggestions &&
+          !serviceRef.current.dialogOpen() &&
+          !!suggestions.current?.accept(event),
         isDisposed: () => disposed,
         isEnded: () => ended,
       });
@@ -356,6 +368,7 @@ export function useTerminalSession({
         }
       });
       detachBridge = terminalBridge.attach(instance);
+      setReady({ sessionId, instance });
     };
 
     const started = start();
@@ -433,7 +446,12 @@ export function useTerminalSession({
     // The header reflows in this paint. Fit the grid now as well; another
     // animation frame would leave the old grid beneath the resized header.
     // Observe the CSS-sized surface, not the xterm screen that fit() resizes.
-    observer = new ResizeObserver(fit);
+    observer = new ResizeObserver(() => {
+      const size = { width: element.clientWidth, height: element.clientHeight };
+      if (observedSize?.width === size.width && observedSize.height === size.height) return;
+      observedSize = size;
+      fit();
+    });
     observer.observe(element);
 
     // Late font swaps change glyph widths; re-measure once they settle.
@@ -484,7 +502,7 @@ export function useTerminalSession({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
-  return {};
+  return { instance: ready?.sessionId === sessionId ? ready.instance : null, suggestions };
 }
 
 import { bindTerminalKeys } from "./terminalKeyBindings";

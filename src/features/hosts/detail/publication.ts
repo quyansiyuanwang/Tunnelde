@@ -1,14 +1,13 @@
 import { useWorkspace } from "@/store/workspace";
-import { useHosts } from "@/store/hosts";
-import { useSettings } from "@/store/settings";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSettings } from "@/store/preferences/settings";
 import { usePlugins } from "@/store/plugins";
-import { usePanelWindows } from "@/store/panelWindows";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { hostPanelSource } from "../panel/source";
-import { createForwardingReadSource } from "@/features/forwarding/data/readSource";
 import { hostDetailTabId, hostDetailAllowsMove, useHostDetailRegistrations } from "./registration";
 import type { HostDetailModel } from "./model";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
-import type { WindowModelAppearance } from "@/app/panelReadModels";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
+import type { WindowModelAppearance } from "@/app/windows/panelReadModels";
 export function startHostDetailPublication(
   client: PanelWindowClient,
   appearance: () => WindowModelAppearance,
@@ -16,20 +15,10 @@ export function startHostDetailPublication(
 ) {
   let disposed = false,
     running = false,
-    queued = false,
-    release: (() => void) | undefined;
-  const forwarding = createForwardingReadSource();
+    queued = false;
   const publishers = new Map<string, { id: string; revision: number; encoded?: string }>();
   const refresh = () => {
     if (disposed) return;
-    const needed = useHostDetailRegistrations.getState().entries.size > 0;
-    if (needed && !release) {
-      release = () => {};
-      release = forwarding.retain();
-    } else if (!needed && release) {
-      release();
-      release = undefined;
-    }
     queued = true;
     if (running) return;
     running = true;
@@ -56,28 +45,14 @@ export function startHostDetailPublication(
             }
             const data = hostPanelSource.snapshot(),
               host = data.hosts.find((h) => h.id === tab.hostId) ?? null;
-            const f = forwarding.snapshot();
             const model: HostDetailModel = {
               ...appearance(),
               detail: {
                 host,
                 target: host ? (data.hostTargets[host.id] ?? null) : null,
                 groupName: data.groups.find((g) => g.id === host?.groupId)?.name,
-                hostCount: data.hosts.length,
+                ...(tab.hostEdit ? { returnForEdit: true } : {}),
                 allowMove: hostDetailAllowsMove(tab.hostId ?? ""),
-                forwarding: {
-                  ...f,
-                  hosts: f.hosts.filter((h) => h.id === tab.hostId),
-                  sessions: f.sessions.filter((s) => s.hostId === tab.hostId),
-                  rules: {
-                    ...f.rules,
-                    entries: f.rules.entries?.filter((r) => r.hostId === tab.hostId) ?? null,
-                  },
-                  groups: {
-                    ...f.groups,
-                    entries: f.groups.entries?.filter((g) => g.hostId === tab.hostId) ?? null,
-                  },
-                },
               },
             };
             const encoded = JSON.stringify(model);
@@ -109,7 +84,6 @@ export function startHostDetailPublication(
     usePlugins.subscribe(refresh),
     usePanelWindows.subscribe(refresh),
     useHostDetailRegistrations.subscribe(refresh),
-    forwarding.store.subscribe(refresh),
   ];
   refresh();
   return {
@@ -117,8 +91,6 @@ export function startHostDetailPublication(
     dispose() {
       disposed = true;
       for (const stop of stops) stop();
-      release?.();
-      forwarding.dispose();
       publishers.clear();
     },
   };

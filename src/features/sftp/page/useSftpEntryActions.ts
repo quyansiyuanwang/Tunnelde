@@ -1,10 +1,11 @@
 import { presentError } from "@/lib/api/errors";
 import type { FileEntry } from "@/lib/api/types";
 import { canPaste, parentOf } from "@/lib/files/dnd";
+import { fileShortcutIds } from "@/lib/keyboard/scopes";
 import { isTextTarget } from "@/lib/keyboard/registry";
-import { useContextMenu } from "@/store/contextMenu";
-import { toast } from "@/store/toasts";
-import { useEffect } from "react";
+import { useContextMenu } from "@/store/ui/contextMenu";
+import { toast } from "@/store/ui/toasts";
+import { useEffect, useRef } from "react";
 
 import { other, transferKey, type PaneId } from "./model";
 import type { useSftpPageModel } from "./useSftpPageModel";
@@ -36,8 +37,7 @@ export function useSftpEntryActions({
   discoverMountedFileActions,
   revealMountedFile,
   pageRef,
-  primaryEntry,
-  selectedEntries,
+  currentView,
   setActive,
   activateColumn,
   selectEntry,
@@ -45,7 +45,6 @@ export function useSftpEntryActions({
   toggleHidden,
   travel,
   requested,
-  visibleEntries,
   selectAt,
   typeSelectStateRef,
   selectByText,
@@ -67,7 +66,7 @@ export function useSftpEntryActions({
   transferSelected: (id: PaneId) => void;
   startRename: (id: PaneId, entry: FileEntry) => void;
   copyPath: (id: PaneId, entry: FileEntry) => void;
-  removeSelection: (id: PaneId) => void;
+  removeSelection: (id: PaneId, permanent?: boolean) => void;
   startCreate: (id: PaneId, kind: "file" | "folder") => void;
   load: ReturnType<typeof useSftpPageModel>["load"];
   openMenu: ReturnType<typeof useSftpPageModel>["openMenu"];
@@ -75,8 +74,7 @@ export function useSftpEntryActions({
   discoverMountedFileActions: ReturnType<typeof useSftpPageModel>["discoverMountedFileActions"];
   revealMountedFile: ReturnType<typeof useSftpPageModel>["revealMountedFile"];
   pageRef: ReturnType<typeof useSftpPageModel>["pageRef"];
-  primaryEntry: ReturnType<typeof useSftpPageSelection>["primaryEntry"];
-  selectedEntries: ReturnType<typeof useSftpPageSelection>["selectedEntries"];
+  currentView: ReturnType<typeof useSftpPageModel>["currentView"];
   setActive: ReturnType<typeof useSftpPageModel>["setActive"];
   activateColumn: ReturnType<typeof useSftpPageSelection>["activateColumn"];
   selectEntry: ReturnType<typeof useSftpPageSelection>["selectEntry"];
@@ -84,11 +82,34 @@ export function useSftpEntryActions({
   toggleHidden: (id: PaneId) => void;
   travel: ReturnType<typeof useSftpPageSelection>["travel"];
   requested: ReturnType<typeof useSftpPageModel>["requested"];
-  visibleEntries: ReturnType<typeof useSftpPageModel>["visibleEntries"];
   selectAt: ReturnType<typeof useSftpPageSelection>["selectAt"];
   typeSelectStateRef: ReturnType<typeof useSftpPageModel>["typeSelectStateRef"];
   selectByText: ReturnType<typeof useSftpPageSelection>["selectByText"];
 }) {
+  const historyBusy = useRef(false);
+  const historyAction = async (id: PaneId, redo = false) => {
+    if (historyBusy.current || panesRef.current[id].state.busy) return;
+    const source = panesRef.current[id].source;
+    historyBusy.current = true;
+    try {
+      const rows = await fs.history(source);
+      const entry = rows.find((row) =>
+        redo ? row.canRedo : (row.canUndo ?? (!row.pending && row.applied !== false)),
+      );
+      if (entry) await fs.undo(source, entry.id, redo);
+    } catch (error) {
+      toast(presentError(error), "error");
+    } finally {
+      historyBusy.current = false;
+      const current = panesRef.current[id];
+      if (
+        current.source.kind === source.kind &&
+        (source.kind === "local" ||
+          (current.source.kind === "remote" && current.source.sessionId === source.sessionId))
+      )
+        await load(id, current.state.listing?.path);
+    }
+  };
   const openEntryMenu = (event: React.MouseEvent, id: PaneId, entry: FileEntry | null) => {
     event.preventDefault();
     event.stopPropagation();
@@ -195,6 +216,18 @@ export function useSftpEntryActions({
         onSelect: () => void load(id, directory),
       });
     }
+    if (entry)
+      items.push({
+        label: t("sftp.permanentDelete"),
+        danger: true,
+        onSelect: () => removeSelection(id, true),
+      });
+    items.push({
+      label: t("common.undo"),
+      separatorBefore: true,
+      onSelect: () => void historyAction(id),
+    });
+    items.push({ label: t("editor.redo"), onSelect: () => void historyAction(id, true) });
     openMenu(event.clientX, event.clientY, items, bodies.current[id]);
     if (entry && source.kind === "remote") {
       let opened = useContextMenu.getState().menu;
@@ -220,6 +253,8 @@ export function useSftpEntryActions({
       const pane = event.target.closest<HTMLElement>(".sftp-pane");
       const id = pane?.dataset.pane as PaneId | undefined;
       if (!id || !pageRef.current?.contains(pane)) return [];
+      // Tree focus must never dispatch file actions against an unrelated list selection.
+      const tree = !!event.target.closest('[role="tree"]');
       const state = panesRef.current[id].state;
       const columnPath = event.target.closest<HTMLElement>(".sftp-pane__body")?.dataset.columnPath;
       const ancestorIndex = state.ancestors.findIndex((listing) => listing.path === columnPath);
@@ -228,10 +263,11 @@ export function useSftpEntryActions({
         ancestorIndex >= 0
           ? (state.ancestors[ancestorIndex + 1] ?? state.listing)?.path
           : undefined;
+      const view = currentView(id);
       const primary = ancestor
         ? (ancestor.entries.find((entry) => entry.path === branch) ?? null)
-        : primaryEntry(id);
-      const selected = ancestor ? (primary ? [primary] : []) : selectedEntries(id);
+        : view.primary;
+      const selected = ancestor ? (primary ? [primary] : []) : view.selected;
       const control = !!event.target.closest("button, a, [role=separator], [role=combobox]");
       const text =
         isTextTarget(event.target) && !event.target.classList.contains("sftp-type-select");
@@ -245,33 +281,15 @@ export function useSftpEntryActions({
         !/^F\d{1,2}$/.test(event.key)
       )
         return [];
-      const actions = [
-        "filter",
-        "path",
-        ...(!text
-          ? [
-              "hidden",
-              "back",
-              "forward",
-              "refresh",
-              ...(!state.busy && state.listing
-                ? [
-                    "parent",
-                    "selectAll",
-                    "paste",
-                    "newFile",
-                    "newFolder",
-                    ...(selected.length ? ["copy", "cut", "delete"] : []),
-                    ...(selected.length === 1 ? ["rename"] : []),
-                    ...(primary ? ["open", "preview"] : []),
-                  ]
-                : []),
-            ]
-          : []),
-      ];
       return services.shortcutCandidates(
         event,
-        actions.map((action) => `files.${action}`),
+        fileShortcutIds({
+          text,
+          tree,
+          ready: !state.busy && !!state.listing,
+          selected: selected.length,
+          primary: !!primary,
+        }),
         (command) => {
           const action = command.slice(6);
           setActive(id);
@@ -297,7 +315,7 @@ export function useSftpEntryActions({
           else if (action === "parent" && state.listing)
             navigate(id, parentOf(ancestor?.path ?? state.listing.path));
           else if (action === "selectAll") {
-            const entries = visibleEntries(id);
+            const { entries } = currentView(id);
             patch(id, {
               selectedPaths: entries.map((item) => item.path),
               anchor: entries[0]?.path ?? null,
@@ -313,6 +331,9 @@ export function useSftpEntryActions({
             else applyEntry(id, primary);
           } else if (action === "rename") startRename(id, selected[0]!);
           else if (action === "delete") removeSelection(id);
+          else if (action === "forceDelete") removeSelection(id, true);
+          else if (action === "undo" || action === "redo")
+            void historyAction(id, action === "redo");
           else return false;
           return true;
         },
@@ -329,10 +350,8 @@ export function useSftpEntryActions({
     )
       return;
     const state = panesRef.current[id].state;
-    const entries = visibleEntries(id);
-    const primary = primaryEntry(id);
-    const index = primary ? entries.findIndex((item) => item.path === primary.path) : -1;
     if (state.busy || event.ctrlKey || event.metaKey || event.altKey) return;
+    const { entries, primary, primaryIndex: index } = currentView(id);
     if (
       panesRef.current[id].view.filesLayout === "columns" &&
       event.key === "ArrowRight" &&

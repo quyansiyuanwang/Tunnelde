@@ -1,10 +1,11 @@
 import { X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { IconButton } from "@/components/ui/form/Button";
 import { cn } from "@/lib/text/format";
 import { HelpHint, HelpPresentationProvider } from "../form/HelpHint";
+import { tabbableElements } from "./tabbableElements";
+import { FullscreenPortal } from "./FullscreenPortal";
 
 interface DialogProps {
   open: boolean;
@@ -16,41 +17,14 @@ interface DialogProps {
   footer?: ReactNode;
   width?: number;
   className?: string;
+  /** Optional anchored presentation. */
+  backdrop?: ReactNode;
+  backdropClassName?: string;
+  style?: CSSProperties;
   dismissible?: boolean;
-}
-
-const FOCUSABLE = [
-  "a[href]",
-  "summary",
-  "button:not([disabled])",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  '[tabindex]:not([tabindex="-1"])',
-].join(",");
-
-function focusableElements(panel: HTMLElement): HTMLElement[] {
-  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((node) => {
-    if (
-      node.tabIndex < 0 ||
-      node.matches(':disabled, input[type="hidden"]') ||
-      node.closest("[hidden], [aria-hidden='true'], [inert]")
-    )
-      return false;
-    for (
-      let details = node.parentElement?.closest("details");
-      details;
-      details = details.parentElement?.closest("details") ?? null
-    ) {
-      if (!details.open && !details.querySelector(":scope > summary")?.contains(node)) return false;
-    }
-    for (let ancestor: HTMLElement | null = node; ancestor; ancestor = ancestor.parentElement) {
-      const style = window.getComputedStyle(ancestor);
-      if (style.display === "none" || style.visibility === "hidden") return false;
-      if (ancestor === panel) break;
-    }
-    return true;
-  });
+  dismissOnBackdrop?: boolean;
+  /** An anchored guide can expose a control outside the dialog to the same Tab cycle. */
+  additionalTabStops?: () => HTMLElement[];
 }
 
 export function Dialog(props: DialogProps) {
@@ -67,7 +41,12 @@ function DialogContent({
   footer,
   width = 420,
   className,
+  backdrop,
+  backdropClassName,
+  style,
   dismissible = true,
+  dismissOnBackdrop = true,
+  additionalTabStops,
 }: DialogProps) {
   const panel = useRef<HTMLElement>(null);
   // Capture before descendant autoFocus runs during the DOM commit.
@@ -82,7 +61,7 @@ function DialogContent({
       const dialogs = document.querySelectorAll(".td-dialog");
       if (dialogs[dialogs.length - 1] !== current) return;
       if (current && !current.contains(document.activeElement)) {
-        const nodes = focusableElements(current);
+        const nodes = tabbableElements(current);
         (
           nodes.find((node) => node.hasAttribute("autofocus")) ??
           nodes.find((node) => node.matches("input, textarea")) ??
@@ -97,7 +76,7 @@ function DialogContent({
     }, 0);
     return () => {
       window.clearTimeout(timer);
-      if (previous?.isConnected) previous.focus();
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, [open, previous]);
 
@@ -108,6 +87,8 @@ function DialogContent({
     const onKeyDown = (event: KeyboardEvent) => {
       const dialogs = document.querySelectorAll(".td-dialog");
       if (dialogs[dialogs.length - 1] !== panel.current) return;
+      if (additionalTabStops && document.querySelector(".td-palette, .td-menu, .context-menu"))
+        return;
       if (event.key === "Escape") {
         if (event.defaultPrevented || event.isComposing || !panel.current) return;
         const controlledPopup = Array.from(
@@ -131,10 +112,20 @@ function DialogContent({
         if (dismissible) onClose();
         return;
       }
-      if (event.key !== "Tab" || !panel.current) {
+      if (event.key !== "Tab" || event.defaultPrevented || !panel.current) {
         return;
       }
-      const nodes = focusableElements(panel.current);
+      const nodes = tabbableElements(panel.current);
+      if (additionalTabStops) {
+        const cycle = [...nodes, ...additionalTabStops()];
+        const index = cycle.indexOf(document.activeElement as HTMLElement);
+        const next = event.shiftKey
+          ? (cycle[index - 1] ?? cycle.at(-1))
+          : (cycle[index + 1] ?? cycle[0]);
+        event.preventDefault();
+        (next ?? panel.current).focus();
+        return;
+      }
       const first = nodes[0];
       const last = nodes[nodes.length - 1];
       if (!first || !last) {
@@ -159,45 +150,48 @@ function DialogContent({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose, dismissible]);
+  }, [open, onClose, dismissible, additionalTabStops]);
 
   if (!open) {
     return null;
   }
 
-  return createPortal(
-    <div
-      className="td-backdrop"
-      onMouseDown={(event) => {
-        if (dismissible && event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <section
-        ref={panel}
-        tabIndex={-1}
-        className={cn("td-dialog", className)}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        style={{ width }}
+  return (
+    <FullscreenPortal>
+      <div
+        className={cn("td-backdrop", backdropClassName)}
+        style={backdrop ? { background: "transparent" } : undefined}
+        onMouseDown={(event) => {
+          if (dismissible && dismissOnBackdrop && event.target === event.currentTarget) {
+            onClose();
+          }
+        }}
       >
-        <header className="td-dialog__head">
-          <div className="td-help-label">
-            <h2 className="td-dialog__title">{title}</h2>
-            {help ? <HelpHint label={title}>{help}</HelpHint> : null}
-          </div>
-          <IconButton label={closeLabel} size="sm" disabled={!dismissible} onClick={onClose}>
-            <X size={14} />
-          </IconButton>
-        </header>
-        <HelpPresentationProvider value="tooltip">
-          <div className="td-dialog__body">{children}</div>
-        </HelpPresentationProvider>
-        {footer ? <footer className="td-dialog__foot">{footer}</footer> : null}
-      </section>
-    </div>,
-    document.body,
+        {backdrop}
+        <section
+          ref={panel}
+          tabIndex={-1}
+          className={cn("td-dialog", className)}
+          role="dialog"
+          aria-modal={additionalTabStops ? undefined : true}
+          aria-label={title}
+          style={{ width, ...style }}
+        >
+          <header className="td-dialog__head">
+            <div className="td-help-label">
+              <h2 className="td-dialog__title">{title}</h2>
+              {help ? <HelpHint label={title}>{help}</HelpHint> : null}
+            </div>
+            <IconButton label={closeLabel} size="sm" disabled={!dismissible} onClick={onClose}>
+              <X size={14} />
+            </IconButton>
+          </header>
+          <HelpPresentationProvider value="tooltip">
+            <div className="td-dialog__body">{children}</div>
+          </HelpPresentationProvider>
+          {footer ? <footer className="td-dialog__foot">{footer}</footer> : null}
+        </section>
+      </div>
+    </FullscreenPortal>
   );
 }

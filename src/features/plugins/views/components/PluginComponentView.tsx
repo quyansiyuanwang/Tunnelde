@@ -1,5 +1,5 @@
 import { NativePluginPanel } from "@/components/layout/panels/NativePluginPanel";
-import { usePanelWindows } from "@/store/panelWindows";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { Component, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
@@ -8,7 +8,7 @@ import { PluginRuntimeView } from "@/lib/extensions/runtime/views/PluginRuntimeV
 import { presentError } from "@/lib/api/errors";
 import { reportError } from "@/lib/diagnostics";
 import { usePlugins } from "@/store/plugins";
-import { usePluginSecurity } from "@/store/pluginSecurity";
+import { usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { PluginRestrictedAction } from "../../components/PluginSecuritySection";
 import type { FrontendViewProps } from "@/lib/extensions/contracts/frontend/views";
 
@@ -54,6 +54,7 @@ export function PluginComponentView({
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
     let cancelled = false;
+    const requestedToken = token;
     if (!plugin || restricted || error || plugin.status !== "running") return;
     void frontendRuntime
       .ensure(plugin)
@@ -62,7 +63,20 @@ export function PluginComponentView({
           throw new Error("plugin.frontend.viewUnavailable");
       })
       .catch((cause) => {
-        if (!cancelled) setError(cause);
+        if (cancelled) return;
+        const current = usePlugins
+          .getState()
+          .items.find((item) => item.id === pluginId);
+        // A stopped/replaced runtime may reject after its replacement has
+        // already become current. Never latch that stale lifecycle failure on
+        // the new view; the token subscription will run ensure again.
+        if (
+          current?.runtimeId !== plugin.runtimeId ||
+          current?.fingerprint !== plugin.fingerprint ||
+          frontendRuntime.token(pluginId) !== requestedToken
+        )
+          return;
+        setError(cause);
       });
     return () => {
       cancelled = true;

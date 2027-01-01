@@ -1,4 +1,4 @@
-import { useDialogs } from "@/store/dialogs";
+import { useDialogs } from "@/store/ui/dialogs";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 /** Confirmation-only host is safe in resource-free satellite documents. */
@@ -13,6 +13,7 @@ export function ConfirmDialogHost() {
       danger={dialog.danger}
       preformatted={dialog.preformatted}
       focusCancel={dialog.focusCancel}
+      alternative={dialog.alternative}
       onConfirm={dialog.onConfirm}
       onClose={() => {
         const current = useDialogs.getState().dialog;

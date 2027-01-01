@@ -8,6 +8,8 @@ import {
   Home,
   Info,
   List,
+  Monitor,
+  Network,
   PanelLeft,
   Server,
   Settings as SettingsIcon,
@@ -23,11 +25,11 @@ import { useTranslation } from "react-i18next";
 
 import { tabBarPanelActionsContainer } from "../panels/panelSlots";
 
-import { type SidebarView } from "@/store/navigation";
+import { type SidebarView } from "@/store/workspace/navigation";
 
 import { editorHasPendingChanges, useEditors } from "@/store/editors";
 
-import { sidebarLabel, sidebarViewOf } from "@/lib/session/sidebarDock";
+import { sidebarLabel, sidebarViewOf } from "@/lib/session/workspace/sidebarDock";
 
 import { type WorkspaceLayout, type WorkspaceTab } from "@/store/workspace";
 export function topCornerPane(layout: WorkspaceLayout, side: "left" | "right"): string {
@@ -39,6 +41,7 @@ export function topCornerPane(layout: WorkspaceLayout, side: "left" | "right"): 
 }
 
 export const ICONS: Record<WorkspaceTab["kind"], ComponentType<{ size?: number }>> = {
+  vnc: Monitor,
   welcome: Home,
   host: Server,
   settings: SettingsIcon,
@@ -52,11 +55,14 @@ export const ICONS: Record<WorkspaceTab["kind"], ComponentType<{ size?: number }
   processes: List,
   pluginView: Blocks,
   pluginDetail: Blocks,
+  rdp: Monitor,
   knownHosts: ShieldCheck,
   sidebar: PanelLeft,
+  forwardingHost: Network,
 };
 
 export const NAMED: WorkspaceTab["kind"][] = [
+  "vnc",
   "host",
   "terminal",
   "sftp",
@@ -66,6 +72,8 @@ export const NAMED: WorkspaceTab["kind"][] = [
   "processes",
   "pluginView",
   "pluginDetail",
+  "forwardingHost",
+  "rdp",
 ];
 
 export const NAV_KEYS = {
@@ -87,8 +95,8 @@ export function TabLabel({ tab }: { tab: WorkspaceTab }) {
   if (NAMED.includes(tab.kind)) {
     return (
       <>
-        {tab.title}
-        {dirty ? " •" : ""}
+        {tab.terminalAlias ?? tab.title}
+        {dirty || tab.hostEdit?.dirty ? " •" : ""}
       </>
     );
   }

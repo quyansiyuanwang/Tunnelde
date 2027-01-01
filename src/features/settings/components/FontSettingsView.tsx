@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
+import { SearchField } from "@/components/ui/form/SearchField";
 import { Select } from "@/components/ui/form/Select";
 import { previewFont, FONT_READY_EVENT, fontFamily } from "@/lib/fonts/runtime";
 import {
@@ -16,9 +17,10 @@ import type { Settings } from "@/lib/api/types";
 import { monoStack } from "@/lib/prefs/appearance";
 import { reportError } from "@/lib/diagnostics";
 import { translateError } from "@/lib/api/errors";
-import type { ConfirmOptions } from "@/store/dialogs";
+import { searchText } from "@/lib/search/query";
+import type { ConfirmOptions } from "@/store/ui/dialogs";
 import type { SettingsControlState } from "./controlState";
-import "../fontSettings.css";
+import "../appearance/fontSettings.css";
 
 export interface FontSettingsServices {
   catalogue(refresh?: boolean): Promise<FontCatalogue>;
@@ -87,9 +89,10 @@ export function FontSettingsView({
       load();
       window.addEventListener(FONT_READY_EVENT, load);
     }
+    const requestRef = catalogueRequest;
     return () => {
       mounted.current = false;
-      catalogueRequest.current++;
+      requestRef.current++;
       window.removeEventListener(FONT_READY_EVENT, load);
     };
   }, [live, refresh]);
@@ -149,9 +152,9 @@ export function FontSettingsView({
     .filter(
       (font) =>
         (!monoOnly || font.monospaced) &&
-        `${font.name} ${sourceLabel(font)}`
-          .toLocaleLowerCase()
-          .includes(query.toLocaleLowerCase().trim()),
+        searchText(`${font.name} ${sourceLabel(font)} ${font.format ?? ""}`).includes(
+          searchText(query.trim()),
+        ),
     )
     .map((font) => ({
       value: fontKey(font.reference),
@@ -227,13 +230,13 @@ export function FontSettingsView({
         );
       })}
       <div className="font-settings__row">
-        <input
+        <SearchField
           type="search"
-          className="td-input"
           aria-label={t("fonts.search")}
           placeholder={t("fonts.search")}
+          hideFilterMenu
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={setQuery}
         />
         <Button size="sm" disabled={pending} onClick={() => void run(() => refresh(true))}>
           {t("fonts.refresh")}

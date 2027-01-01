@@ -28,7 +28,16 @@ qualifiers and unfinished prefixes remain literal text. The funnel shows fields 
 Numbers accept `>`, `>=`, `<`, `<=` and `=`. Byte sizes support decimal units
 (`KB`, `MB`, `GB`, `TB`) and binary units (`KiB`, `MiB`, `GiB`, `TiB`). CPU uses
 the percentage displayed in the process list. Dates use local calendar days in
-`YYYY-MM-DD` format. Existing scope controls and qualifiers both apply.
+`YYYY-MM-DD` format. Plain port values match the displayed port prefix while
+comparison operators keep numeric comparison semantics. Existing scope controls
+and qualifiers both apply.
+
+In Settings and in the plugin configuration search, plain text and `@plugin:` match
+any part of an installed plugin's name or ID regardless of case. For example,
+`quick`, `quick-commands` and `@plugin:Quick` find Quick Commands. A plugin without
+declared settings appears once and opens to show that it has no settings. Field
+and group filters still match declared fields, and **Modified only** hides
+plugins without settings.
 
 ## Quick access
 

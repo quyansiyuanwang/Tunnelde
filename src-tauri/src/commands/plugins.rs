@@ -123,6 +123,7 @@ pub async fn plugin_set_enabled(
         return Err(error);
     }
     plugins::security::emit_state(&app).await;
+    crate::platform::application_icon::plugin_changed(&app, Some(&id));
     Ok(info)
 }
 
@@ -252,7 +253,7 @@ pub fn history_clear(app: AppHandle, state: State<'_, AppState>, host_id: String
 pub fn known_hosts_list(
     state: State<'_, AppState>,
 ) -> AppResult<Vec<db::known_hosts::KnownHostEntry>> {
-    state.db.with(db::known_hosts::list)
+    state.db.with(crate::services::known_hosts::list)
 }
 
 #[tauri::command]
@@ -262,13 +263,9 @@ pub fn known_hosts_forget(
     port: i64,
     expected: Option<db::known_hosts::KnownHostEntry>,
 ) -> AppResult<bool> {
-    state.db.with(|conn| match expected {
-        Some(entry) if entry.host == host && entry.port == port => {
-            db::known_hosts::forget_expected(conn, &entry)
-        }
-        Some(_) => Err(AppError::validation("settings.knownHostsChanged")),
-        None => db::known_hosts::forget(conn, &host, port),
-    })
+    state
+        .db
+        .with(|conn| crate::services::known_hosts::forget(conn, &host, port, expected.as_ref()))
 }
 
 #[tauri::command]
@@ -297,6 +294,7 @@ pub async fn marketplace_install(
 ) -> AppResult<plugins::PluginInfo> {
     let result = plugins::marketplace::install_archive(&app, &id, &sha256, &data).await;
     plugins::security::emit_state(&app).await;
+    crate::platform::application_icon::plugin_changed(&app, Some(&id));
     if let Ok(plugin) = &result {
         clear_disabled_plugin(&app.state::<AppState>().db, &plugin.id)?;
         crate::logs::record(
@@ -377,6 +375,7 @@ pub async fn marketplace_download(
     )
     .await;
     plugins::security::emit_state(&app).await;
+    crate::platform::application_icon::plugin_changed(&app, Some(&id));
     if let Ok(plugin) = &result {
         crate::logs::record(
             &app.state::<AppState>().db,
@@ -548,6 +547,7 @@ pub async fn plugin_install(app: AppHandle, path: String) -> AppResult<plugins::
     let result = state.plugins.install(&path).await;
     plugins::security::emit_state(&app).await;
     if let Ok(plugin) = &result {
+        crate::platform::application_icon::plugin_changed(&app, Some(&plugin.id));
         clear_disabled_plugin(&state.db, &plugin.id)?;
         crate::logs::record(&state.db, "plugin.install", Some(&plugin.id));
     }
@@ -566,6 +566,7 @@ pub async fn plugin_uninstall(app: AppHandle, id: String) -> AppResult<()> {
     let result = state.plugins.uninstall(&id).await;
     state.plugins.revoke_background(&app, &id);
     plugins::security::emit_state(&app).await;
+    crate::platform::application_icon::plugin_changed(&app, Some(&id));
     if result.is_ok() {
         clear_disabled_plugin(&state.db, &id)?;
         crate::logs::record(&state.db, "plugin.uninstall", Some(&id));
@@ -584,6 +585,7 @@ pub async fn plugin_reload(app: AppHandle) -> AppResult<Vec<plugins::PluginInfo>
         state.plugins.revoke_background(&app, &plugin.id);
     }
     plugins::security::emit_state(&app).await;
+    crate::platform::application_icon::plugin_changed(&app, None);
     Ok(result)
 }
 

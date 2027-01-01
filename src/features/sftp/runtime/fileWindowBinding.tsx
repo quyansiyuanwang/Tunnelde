@@ -7,9 +7,9 @@ import {
   dispatchShortcuts,
   scopedShortcutCandidates,
 } from "@/lib/keyboard/routing";
-import { usePanelViewState } from "@/lib/panels/viewState";
-import { useWindowViews, type WindowViewRecord } from "@/lib/panels/windowViews";
-import type { PanelWindowClient } from "@/lib/panels/windowClient";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
+import { useWindowViews, type WindowViewRecord } from "@/lib/panels/native/windowViews";
+import type { PanelWindowClient } from "@/lib/panels/native/windowClient";
 import { createFileIconResolver } from "@/lib/files/icons";
 import { previewKind, matchesPreview } from "@/lib/files/preview";
 import { sameSource } from "@/lib/files/dnd";
@@ -17,10 +17,10 @@ import { nativeEvents } from "@/lib/events/native";
 import { domainEvents } from "@/lib/events/domain";
 import type { FileViewPreferences } from "@/lib/files/view";
 import type { FilePaneOptions } from "@/store/workspace";
-import type { MountedFileAction } from "@/lib/plugins/mountFileMenu";
+import type { MountedFileAction } from "@/lib/plugins/files/mountFileMenu";
 import type { SshSession } from "@/lib/api/types";
-import { useDialogs } from "@/store/dialogs";
-import { toast } from "@/store/toasts";
+import { useDialogs } from "@/store/ui/dialogs";
+import { toast } from "@/store/ui/toasts";
 import { presentError } from "@/lib/api/errors";
 import type { FileWindowModel, FileWindowCommand } from "./fileWindowModel";
 import type { FilePageServices } from "./filePageServices";
@@ -144,9 +144,21 @@ export function createFileWindowBinding(
     },
     useModel() {
       const model = useStore(store, (s) => s.model.files);
+      const editable = useWindowViews((state) => {
+        const row = state.entries.get(record.panelId);
+        return (
+          row?.controller === record.controller &&
+          row.key === record.key &&
+          !!row.lease &&
+          !row.staged &&
+          !row.moving &&
+          !row.failed
+        );
+      });
       return {
         sessions: model.sessions,
         hosts: [],
+        directoryFavorites: editable ? model.directoryFavorites : {},
         clip: model.clip,
         settings: model.preferences,
         highlights: useMemo(() => new Map(model.highlights), [model.highlights]),
@@ -232,17 +244,27 @@ export function createFileWindowBinding(
           const release = () => {
             void client.control({ action: "endInteraction", lease, id }).catch(() => {});
           };
+          const assertOwner = () => {
+            const active = owned();
+            if (active.generation !== lease.generation || active.windowId !== lease.windowId)
+              throw new Error("panel.window.staleOwner");
+          };
           try {
-            owned();
+            assertOwner();
           } catch {
             release();
             return;
           }
-          const onConfirm = async () => {
-            owned();
-            await options.onConfirm();
+          const guard = (action: typeof options.onConfirm) => async () => {
+            assertOwner();
+            await action();
           };
-          useDialogs.getState().confirm({ ...options, onConfirm });
+          const onConfirm = guard(options.onConfirm);
+          const alternative = options.alternative && {
+            ...options.alternative,
+            onSelect: guard(options.alternative.onSelect),
+          };
+          useDialogs.getState().confirm({ ...options, onConfirm, alternative });
           const stop = useDialogs.subscribe((state) => {
             if (state.dialog.kind === "confirm" && state.dialog.onConfirm === onConfirm) return;
             stop();
@@ -372,6 +394,12 @@ export function createFileWindowBinding(
     writePreferences(key, view) {
       preferences.set(key, view);
       send({ operation: "preference", data: { key, view } });
+    },
+    async setDirectoryFavorite(sessionId, path, saved) {
+      await action({
+        operation: "preference",
+        data: { directoryFavorite: { sessionId, path, saved } },
+      });
     },
     bindShortcuts(element, provide) {
       // Main participates in the workbench router; satellites must not invoke

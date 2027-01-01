@@ -2,6 +2,7 @@ import { Funnel, Search, X } from "lucide-react";
 import {
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useId,
   useRef,
   useState,
@@ -11,7 +12,9 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
+import { FullscreenPortal } from "@/components/ui/overlay/FullscreenPortal";
 import { IconButton } from "./Button";
+import { SearchCompletions } from "./SearchCompletions";
 import {
   clearSearchFilters,
   parseSearchQuery,
@@ -166,12 +169,12 @@ export interface SearchFieldProps extends Omit<
   inputClassName?: string;
   filterLabel?: string;
   clearLabel?: string;
+  hideFilterMenu?: boolean;
   filterKeys?: readonly string[];
   completionQuery?: string;
   filterQuery?: string;
   onFilterChange?: (value: string) => void;
   completionNavigation?: boolean;
-  completionValuesOnEmpty?: boolean;
 }
 
 /** One focus ring around icon, input and presets; native input semantics stay intact. */
@@ -186,12 +189,12 @@ export function SearchField({
   completions,
   filterLabel,
   clearLabel,
+  hideFilterMenu = false,
   filterKeys,
   completionQuery,
   filterQuery,
   onFilterChange,
   completionNavigation = false,
-  completionValuesOnEmpty = false,
   className,
   inputClassName,
   inputRef,
@@ -199,6 +202,7 @@ export function SearchField({
 }: SearchFieldProps) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
+  const display = useRef<HTMLSpanElement>(null);
   const blurTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const completionId = useId();
   const [focused, setFocused] = useState(false);
@@ -214,6 +218,15 @@ export function SearchField({
   const token = lastQueryToken(completionText);
   const completionOffset = value.length - completionText.length;
   const definitions = fields ?? legacyFields(filterKeys, presets, completions);
+  const parts =
+    !composing && completionText.includes("@") ? searchQueryParts(completionText, definitions) : [];
+  const showHighlights = parts.some((part) => part.filter);
+  // The browser can move the caret without changing the value (Home, End or selection).
+  // Re-sync when highlighting first appears, including after native IME composition.
+  useLayoutEffect(() => {
+    if (showHighlights && input.current && display.current)
+      display.current.scrollLeft = input.current.scrollLeft;
+  }, [showHighlights, value]);
   const completionFields = definitions.map((field) => ({
     ...field,
     label: t(field.label ?? `searchUi.${field.key}`, { defaultValue: field.key }),
@@ -247,23 +260,7 @@ export function SearchField({
             syntax: `${exclusion}@${field.key}:`,
             label: field.label,
           }))
-      : !token.value && focused
-        ? completionFields.flatMap((field) =>
-            completionValuesOnEmpty && field.key !== "tag" && field.values?.length
-              ? field.values.map((option) => ({
-                  key: `${field.key}:${option.value}`,
-                  syntax: `@${field.key}:${/[,\s"\\]/.test(option.value) ? JSON.stringify(option.value) : option.value} `,
-                  label: option.label,
-                }))
-              : [
-                  {
-                    key: field.key,
-                    syntax: `@${field.key}:`,
-                    label: field.label,
-                  },
-                ],
-          )
-        : [];
+      : [];
   const showSuggestions =
     focused && !composing && !props.disabled && !props.readOnly && suggestions.length > 0;
   const chooseSuggestion = (syntax: string) => {
@@ -319,21 +316,33 @@ export function SearchField({
   return (
     <div className={cn("td-search", className)} role="search">
       <Search size={14} aria-hidden="true" />
-      <span className={cn("td-search__input-wrap", composing && "is-composing")}>
-        <span className="td-search__query-display" aria-hidden="true">
-          {searchQueryParts(value, definitions).map((part, index) =>
-            part.filter ? (
-              <span className="td-search__query-value" key={index}>
-                {part.text}
-              </span>
-            ) : (
-              <span key={index}>{part.text}</span>
-            ),
-          )}
+      <span className="td-search__input-wrap">
+        <span
+          className="td-search__query-display"
+          aria-hidden="true"
+          hidden={!showHighlights}
+          ref={display}
+        >
+          {showHighlights && value.slice(0, completionOffset)}
+          {showHighlights &&
+            parts.map((part, index) =>
+              part.filter ? (
+                <span className="td-search__query-value" key={index}>
+                  {part.text}
+                </span>
+              ) : (
+                <span key={index}>{part.text}</span>
+              ),
+            )}
         </span>
         <input
           {...props}
           onKeyDown={handleKeyDown}
+          onScroll={(event) => {
+            if (showHighlights && display.current)
+              display.current.scrollLeft = event.currentTarget.scrollLeft;
+            props.onScroll?.(event);
+          }}
           className={cn("td-input", inputClassName)}
           type={props.type ?? "text"}
           ref={input}
@@ -374,23 +383,15 @@ export function SearchField({
           }}
         />
         {showSuggestions ? (
-          <div className="td-search__completions" id={completionId} role="listbox">
-            {suggestions.map((suggestion, index) => (
-              <button
-                type="button"
-                role="option"
-                id={`${completionId}-${index}`}
-                aria-selected={index === highlighted}
-                className={index === highlighted ? "is-active" : undefined}
-                key={suggestion.key}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => chooseSuggestion(suggestion.syntax)}
-              >
-                <span className="td-search__completion-syntax">{suggestion.syntax.trim()}</span>
-                <span>{suggestion.label}</span>
-              </button>
-            ))}
-          </div>
+          <FullscreenPortal>
+            <SearchCompletions
+              id={completionId}
+              input={input}
+              options={suggestions}
+              highlighted={highlighted}
+              onChoose={chooseSuggestion}
+            />
+          </FullscreenPortal>
         ) : null}
       </span>
       {value && (
@@ -406,18 +407,20 @@ export function SearchField({
           <X size={13} />
         </IconButton>
       )}
-      <SearchFilterMenu
-        disabled={props.disabled || props.readOnly}
-        fields={definitions}
-        presets={fields ? undefined : presets}
-        label={filterLabel}
-        query={filterQuery ?? value}
-        onChange={onFilterChange ?? onChange}
-        items={filterItems}
-        extraItems={filterExtraItems}
-        filterActive={filterActive}
-        focusInput={() => input.current?.focus()}
-      />
+      {!hideFilterMenu ? (
+        <SearchFilterMenu
+          disabled={props.disabled || props.readOnly}
+          fields={definitions}
+          presets={fields ? undefined : presets}
+          label={filterLabel}
+          query={filterQuery ?? value}
+          onChange={onFilterChange ?? onChange}
+          items={filterItems}
+          extraItems={filterExtraItems}
+          filterActive={filterActive}
+          focusInput={() => input.current?.focus()}
+        />
+      ) : null}
     </div>
   );
 }

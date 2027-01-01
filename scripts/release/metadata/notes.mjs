@@ -1,5 +1,6 @@
 import { BUILD_VERSION } from "./channels.mjs";
 import { retryGithubRead } from "../github/reads.mjs";
+import { parseCommit } from "./commits.mjs";
 
 const CATEGORIES = [
   ["breaking", "不兼容变更 | Breaking changes"],
@@ -14,18 +15,24 @@ const VERSION = BUILD_VERSION;
 
 const NON_PRODUCT_PATHS = [
   /^docs\//,
-  /^tests\//,
-  /^scripts\/ci\//,
-  /^scripts\/release\//,
+  /^scripts\/(?:ci|qa|release)\//,
   /^\.github\//,
+  /(^|\/)tests?\.rs$/,
+  /(^|\/)tests\//,
 ];
 
+function isProductPath(path) {
+  return !NON_PRODUCT_PATHS.some((pattern) => pattern.test(path));
+}
+
 export function requiresProductRelease(files) {
+  // Moving product code into a test directory also removes it from the product.
   return files.some(
     (file) =>
-      !NON_PRODUCT_PATHS.some((pattern) => pattern.test(file.filename)) &&
-      !/(^|\/)tests?\.rs$/.test(file.filename) &&
-      !/(^|\/)tests\//.test(file.filename),
+      isProductPath(file.filename) ||
+      (file.status === "renamed" &&
+        file.previous_filename &&
+        isProductPath(file.previous_filename)),
   );
 }
 
@@ -58,11 +65,8 @@ export function summarizeChanges(commits) {
   const entries = new Map();
   for (const commit of commits) {
     const message = commit.commit.message;
-    const subject = message.split(/\r?\n/, 1)[0].replace(/\s*\(#\d+\)$/, "");
-    const match = /^(\w+)(?:\(([^)]+)\))?(!)?:\s+(.+)$/.exec(subject);
+    const { subject, type, scope, title, breaking } = parseCommit(message);
     if (/^chore(?:\(main\))?: release \d+\.\d+\.\d+/.test(subject)) continue;
-    const breaking = Boolean(match?.[3] || /^BREAKING[ -]CHANGE:/m.test(message));
-    const type = match?.[1];
     const category = breaking
       ? "breaking"
       : {
@@ -77,8 +81,6 @@ export function summarizeChanges(commits) {
           test: "build",
           style: "perf",
         }[type] || "other";
-    const title = (match?.[4] || subject).trim();
-    const scope = match?.[2] || "";
     const key = `${category}:${scope}:${title}`
       .normalize("NFKC")
       .toLowerCase()

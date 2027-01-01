@@ -2,18 +2,37 @@
 
 [文档首页](../README.md)
 
-- [AI 助手：本地与远端运行](ai-assistants.md)
-- [连接质量](connection-quality.md)
-- [文件管理](files.md)
-- [命令历史](history.md)
-- [本地日志与诊断](logging.md)
-- [远端监控与进程管理](monitoring.md)
-- [网络路由、传输与 SSHFS](network-storage.md)
-- [插件概览与兼容性](plugins.md)
-- [搜索与筛选预设](search.md)
-- [设置](settings.md)
-- [快捷键](shortcuts.md)
-- [存储位置与重置](storage.md)
-- [终端键盘与剪贴板](terminal.md)
-- [故障排查](troubleshooting.md)
+## 开始使用
+
+在欢迎页或活动栏的齿轮菜单中打开**新手教程**。也可以按 **F1**，在命令面板搜索**新手教程**。
+
+- 选择章节，或搜索 **SSH**、**信任主机**、**端口转发**等功能。用 ↑ 和 ↓ 选择结果，按回车跳到对应步骤。
+- 焦点在教程卡片内时，用 ← 和 → 切换步骤。点击**目录**可回到章节或刚才的搜索结果。可以直接点击高亮控件，也可以按 Tab 移到控件上。操作时教程会保持打开。
+- 点击 **×** 或按 Esc 关闭教程，停留在当前页面。若教程目录有搜索词或菜单已展开，Esc 会先清空目录搜索词或关闭菜单。要回到开始教程前的页面，点击**退出并返回原页**。在同一窗口重新打开教程可以继续学习。
+- 还没有连接或转发规则时，可以按提示先完成准备步骤。教程不会代你建立连接、执行命令、信任主机或安装插件。
+
 - [应用更新](updates.md)
+- [设置与配置方案](settings.md)
+- [快捷键](shortcuts.md)
+- [故障排查](troubleshooting.md)
+
+## 连接与文件
+
+- [SSH、VNC、TELNET、RDP 与串口](connection-methods.md)
+- [文件管理](files.md)
+- [网络路由、传输与 SSHFS](network-storage.md)
+- [连接质量](connection-quality.md)
+- [远端监控与进程管理](monitoring.md)
+
+## 工作区与扩展
+
+- [搜索与筛选预设](search.md)
+- [命令历史](history.md)
+- [终端键盘与剪贴板](terminal.md)
+- [插件概览与兼容性](plugins.md)
+- [AI 助手：本地与远端运行](ai-assistants.md)
+
+## 数据与诊断
+
+- [存储位置与重置](storage.md)
+- [本地日志与诊断](logging.md)

@@ -36,6 +36,10 @@ pub(crate) enum ViewAction {
     HostDetail {
         command: hosts::HostCommand,
     },
+    RdpReturnToHost {
+        generation: u64,
+        revision: u64,
+    },
     Hosts {
         command: hosts::HostCommand,
     },
@@ -64,6 +68,11 @@ pub(crate) enum ViewAction {
     },
     RefreshKnownHosts {},
     RefreshForwarding {},
+    MoveForwardingHost {
+        drag_id: String,
+        target_id: String,
+        position: hosts::Position,
+    },
     ForgetKnownHost {
         entry: crate::db::known_hosts::KnownHostEntry,
     },
@@ -77,9 +86,14 @@ pub(crate) enum ViewAction {
         key: String,
         ticket: String,
         action_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        interaction: Option<String>,
     },
     ClearTasks {},
     Disconnect {
+        session_id: String,
+    },
+    Reconnect {
         session_id: String,
     },
 }
@@ -165,14 +179,26 @@ pub(crate) enum TerminalCommand {
     OpenMonitor {},
     OpenSftp {},
     OpenHistory {},
+    SuggestionHistory {},
     ClipboardRead {},
     ClipboardWrite { text: String },
     Font { font: String },
+    SetAlias { alias: String },
     RecordCommand { command: String },
 }
 impl TerminalCommand {
     fn valid(&self) -> bool {
         match self {
+            Self::SetAlias { alias } => {
+                alias.encode_utf16().count() <= 64
+                    && !alias.chars().any(|c| {
+                        c.is_control()
+                            || matches!(
+                                c,
+                                '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+                            )
+                    })
+            }
             Self::ClipboardWrite { text } => text.len() <= 2 * 1024 * 1024,
             Self::RecordCommand { command } => !command.is_empty() && command.len() <= 8192,
             Self::Font { font } => matches!(
@@ -230,6 +256,8 @@ pub(crate) enum TransferControl {
     Pause,
     Cancel,
     Clear,
+    DismissCleanup { interaction: String },
+    RestoreCleanup {},
     SpeedLimit { kib: u32 },
     Inspect { location: TransferLocation },
 }
@@ -346,16 +374,17 @@ impl ViewAction {
             Self::Terminal { .. } => "terminal",
             Self::Plugins { .. } => "plugins",
             Self::HostDetail { .. } => "hostDetail",
+            Self::RdpReturnToHost { .. } => "rdp",
             Self::Hosts { .. } => "hosts",
             Self::Preview { .. } => "filePreview",
             Self::RefreshKnownHosts {} | Self::ForgetKnownHost { .. } => "knownHosts",
-            Self::RefreshForwarding {} => "forwarding",
+            Self::RefreshForwarding {} | Self::MoveForwardingHost { .. } => "forwarding",
             Self::Task { .. }
             | Self::ClearTasks {}
             | Self::Transfer { .. }
             | Self::TransferResume { .. }
             | Self::TransferPrompt { .. } => "tasks",
-            Self::Disconnect { .. } => "connections",
+            Self::Disconnect { .. } | Self::Reconnect { .. } => "connections",
             Self::Output { .. } | Self::CopyOutput { .. } => "output",
         }
     }
@@ -368,6 +397,7 @@ impl ViewAction {
             Self::Terminal { command } => command.valid(),
             Self::Plugins { command } => command.valid(),
             Self::HostDetail { command } => command.valid() && command.detail_host().is_some(),
+            Self::RdpReturnToHost { .. } => true,
             Self::Hosts { command } => command.valid(),
             Self::Preview {
                 id,
@@ -395,6 +425,9 @@ impl ViewAction {
                 bounded(key, 1024)
                     && bounded(ticket, 128)
                     && match command {
+                        TransferControl::DismissCleanup { interaction } => {
+                            bounded(interaction, 128)
+                        }
                         TransferControl::SpeedLimit { kib } => *kib <= 1_048_576,
                         _ => true,
                     }
@@ -421,8 +454,21 @@ impl ViewAction {
                 key,
                 ticket,
                 action_id,
-            } => bounded(key, 1024) && bounded(ticket, 128) && bounded(action_id, 128),
-            Self::Disconnect { session_id } => bounded(session_id, 128),
+                interaction,
+            } => {
+                bounded(key, 1024)
+                    && bounded(ticket, 128)
+                    && bounded(action_id, 128)
+                    && interaction.as_ref().is_none_or(|value| bounded(value, 128))
+                    && (!matches!(action_id.as_str(), "forceRemove" | "delete")
+                        || interaction.is_some())
+            }
+            Self::Disconnect { session_id } | Self::Reconnect { session_id } => {
+                bounded(session_id, 128)
+            }
+            Self::MoveForwardingHost {
+                drag_id, target_id, ..
+            } => bounded(drag_id, 128) && bounded(target_id, 128) && drag_id != target_id,
             Self::RefreshKnownHosts {} | Self::RefreshForwarding {} => true,
             Self::ForgetKnownHost { entry } => {
                 bounded(&entry.host, 4096)

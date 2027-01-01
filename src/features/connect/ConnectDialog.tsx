@@ -2,9 +2,9 @@ import { useMemo, useState, type ReactNode } from "react";
 import { api } from "@/lib/api/ipc";
 import { createReviewedConnection, type ConnectionReview } from "@/lib/api/connections/review";
 import type { Host, HostKeyInfo, SshConnectRequest, SshSession } from "@/lib/api/types";
-import { useHosts } from "@/store/hosts";
-import { useSsh } from "@/store/ssh";
-import { usePanelWindows } from "@/store/panelWindows";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSsh } from "@/store/session/ssh";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
 import { useWorkspace } from "@/store/workspace";
 import { ConnectionPrompt } from "./ConnectionPrompt";
 import { connectionPromptHost, type ConnectionPromptServices } from "./prompt";
@@ -15,7 +15,7 @@ interface ConnectDialogProps {
   intent?: "connect" | "installKey";
   initialError?: string;
   onClose: () => void;
-  purpose?: "forwarding";
+  purpose?: "forwarding" | "monitor";
   context?: ReactNode;
   /** Optional exclusive host acquisition, with its own native lifetime. */
   connectSession?: (request: SshConnectRequest, review?: ConnectionReview) => Promise<SshSession>;
@@ -115,7 +115,8 @@ function LocalConnectDialog({
         else if (after === "processes") useWorkspace.getState().openProcesses(session);
         else if (after === "monitor") useWorkspace.getState().openMonitor(session);
         else if (after === "sftp") useWorkspace.getState().openSftp(session);
-        else if (after === "terminal") useWorkspace.getState().openTerminal(session);
+        else if (after === "terminal")
+          useWorkspace.getState().openTerminal(session, { replaceHostPreview: true });
       }}
     />
   );

@@ -1,9 +1,9 @@
-import { lazy, Suspense, useCallback, useLayoutEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
 import type { FilePreviewRenderer } from "@/lib/api/types";
-import type { PreviewFile } from "@/store/filePreview";
+import type { PreviewFile } from "@/store/files/filePreview";
 import { fileName } from "@/store/editors";
 import { MediaPreview } from "./MediaPreview";
 import type { PreviewSyntaxSource } from "./usePreviewSyntax";
@@ -59,9 +59,6 @@ export function PreviewRenderer({
     setDecoded(true);
     onReady?.();
   }, [onReady]);
-  useLayoutEffect(() => {
-    if (textReady) onReady?.();
-  }, [textReady, onReady]);
   if (read.status === "error")
     return (
       <div className="file-preview__empty">
@@ -83,6 +80,7 @@ export function PreviewRenderer({
         content={read.content}
         encoding={read.encoding}
         markdown={renderer === "markdown"}
+        onReady={onReady}
       />
     ) : (
       <p role="status">{t("common.loading")}</p>

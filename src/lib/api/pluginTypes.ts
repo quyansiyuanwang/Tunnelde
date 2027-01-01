@@ -1,3 +1,4 @@
+import type { PluginLocalization } from "@/lib/extensions/contracts/localization";
 import type { ConfigurationSchema } from "@/lib/extensions/contracts/configuration/schema";
 import type { HostFieldsSchema } from "@/lib/hosts/fields";
 import type { ColorOverrides } from "./baseTypes";
@@ -118,6 +119,7 @@ export interface PluginInfo {
   hostDetails?: HostDetailsContribution[];
   hostFields?: HostFieldsSchema | null;
   configuration?: ConfigurationSchema | null;
+  localization?: PluginLocalization | null;
   tags?: string[];
   id: string;
   name: string;
@@ -141,6 +143,7 @@ export interface PluginInfo {
   frontendAssetBytes?: number;
   themes?: PluginTheme[];
   fileIconThemes?: PluginFileIconTheme[];
+  applicationIcons?: PluginApplicationIcon[];
   filePreviews?: PluginFilePreview[];
   mountedFileReveal?: boolean;
   trafficAdapters?: Array<{
@@ -156,6 +159,14 @@ export interface PluginInfo {
   engines?: Record<string, string>;
   sourceId?: string | null;
   sourceUrl?: string | null;
+}
+export interface PluginApplicationIcon {
+  id: string;
+  name: string;
+  renderer?: string;
+  window?: string;
+  tray?: string;
+  macosTemplate?: string;
 }
 export type FileIconSymbol =
   | "file"

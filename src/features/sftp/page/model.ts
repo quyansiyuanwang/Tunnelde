@@ -1,10 +1,13 @@
 import type { FileEntry, FsSource, Listing } from "@/lib/api/types";
 
 import { joinPath, separatorFor } from "@/lib/files/dnd";
+import { pathCrumbs } from "@/lib/files/navigation";
 
 import {
   FILE_COLUMNS,
   DEFAULT_COLUMN_WIDTHS,
+  createGroupedFileViewSelector,
+  type FileView,
   type FileViewPreferences,
   type FileKindFilter,
 } from "@/lib/files/view";
@@ -13,6 +16,8 @@ export type PaneId = "a" | "b";
 
 export const PANE_IDS: PaneId[] = ["a", "b"];
 export const SINGLE_PANE_IDS: PaneId[] = ["a"];
+export const SFTP_ROW_HEIGHT = 26;
+export const SFTP_GROUP_HEIGHT = 26;
 
 export function columnLayout(view: FileViewPreferences) {
   const columns = view.filesColumns ?? [...FILE_COLUMNS];
@@ -42,6 +47,8 @@ export interface CreateState {
 
 export interface PaneState {
   listing: Listing | null;
+  tree?: { expanded: string[]; cursor: string };
+  treeRevision?: number;
   ancestors: Listing[];
   pathEditing: boolean;
   error: string | null;
@@ -87,7 +94,69 @@ export const EMPTY: PaneState = {
   filterKind: "all",
   collapsedGroups: [],
 };
-export const NO_ENTRIES: FileEntry[] = [];
+const NO_ENTRIES: FileEntry[] = [];
+
+function indexView(files: FileView) {
+  const positions = new Map<string, number>();
+  const previewPaths: string[] = [];
+  files.entries.forEach(({ path, isDir }, index) => {
+    positions.set(path, index);
+    if (!isDir) previewPaths.push(path);
+  });
+  return { ...files, positions, previewPaths };
+}
+
+function visibleSelection(view: ReturnType<typeof indexView>, paths: string[]) {
+  const selectedSet = new Set(paths);
+  const indices: number[] = [];
+  for (const path of selectedSet) {
+    const index = view.positions.get(path);
+    if (index !== undefined) indices.push(index);
+  }
+  // Toggle and provider selections can arrive in a different order from the rows.
+  indices.sort((a, b) => a - b);
+  return { paths, selectedSet, selected: indices.map((index) => view.entries[index]!) };
+}
+
+/** Keep derived data local to one pane, outside its restorable view state. */
+export function createPaneViewSelector() {
+  const group = createGroupedFileViewSelector();
+  let indexed: ReturnType<typeof indexView> | undefined;
+  let selection: ReturnType<typeof visibleSelection> | undefined;
+  return ({ state, view }: PaneModel, collator: Intl.Collator, listing = state.listing) => {
+    const files = group(
+      listing?.entries ?? NO_ENTRIES,
+      view,
+      collator,
+      state.revealedPaths,
+      { query: state.filter, kind: state.filterKind },
+      state.collapsedGroups,
+    );
+    if (indexed?.entries !== files.entries) {
+      indexed = indexView(files);
+      selection = undefined;
+    }
+    if (selection?.paths !== state.selectedPaths)
+      selection = visibleSelection(indexed, state.selectedPaths);
+    const path = state.cursor ?? state.selectedPaths.at(-1);
+    const primaryIndex = path === undefined ? -1 : (indexed.positions.get(path) ?? -1);
+    return {
+      ...indexed,
+      selectedSet: selection.selectedSet,
+      selected: selection.selected,
+      primaryIndex,
+      primary: files.entries[primaryIndex] ?? null,
+    };
+  };
+}
+
+export function revealDirectory(tree: PaneState["tree"], source: FsSource, path: string) {
+  const branch = pathCrumbs(path, source).map((crumb) => crumb.path);
+  return {
+    expanded: [...new Set([...(tree?.expanded ?? []), ...branch])],
+    cursor: branch.at(-1) ?? path,
+  };
+}
 
 export function joinIn(source: FsSource, directory: string, name: string): string {
   return joinPath(directory, name, separatorFor(source, directory));

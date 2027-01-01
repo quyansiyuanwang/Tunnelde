@@ -3,12 +3,14 @@ import type { ConfigurationPlugin, ConfigurationServices } from "../data/service
 import { useTranslation } from "react-i18next";
 import { SearchField } from "@/components/ui/form/SearchField";
 import { ConfigurationFormView } from "./ConfigurationFormView";
-import { matchingConfigurationFields } from "../data/search";
+import { matchPluginConfigurations, type ConfigurationMatches } from "../data/search";
+import { parseSearchQuery } from "@/lib/search/query";
 import "./configuration.css";
 
 function PluginGroup({
   plugin,
   query,
+  matches,
   visible,
   services,
   selection,
@@ -16,6 +18,7 @@ function PluginGroup({
   plugin: ConfigurationPlugin;
   services: ConfigurationServices;
   query: string;
+  matches: number;
   visible: boolean;
   selection?: { pluginId: string; groupId?: string } | null;
 }) {
@@ -24,7 +27,6 @@ function PluginGroup({
   const [opened, setOpened] = useViewState(`${key}:opened`, false);
   const [expanded, setExpanded] = useViewState(`${key}:expanded`, false);
   const { t } = useTranslation();
-  const matches = matchingConfigurationFields(plugin, query).length;
   const selected = selection?.pluginId === plugin.id;
   const shown = (!selection || selected) && (!query || matches > 0);
   const open = expanded || selected || (!!query && matches > 0);
@@ -68,6 +70,7 @@ function PluginGroup({
 }
 export function PluginConfigurationSectionView({
   query: outerQuery = "",
+  matches: outerMatches,
   visible = true,
   hidden = false,
   plugins,
@@ -78,14 +81,29 @@ export function PluginConfigurationSectionView({
   plugins: ConfigurationPlugin[];
   services: ConfigurationServices;
   query?: string;
+  matches?: ConfigurationMatches;
   visible?: boolean;
   hidden?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { useViewState } = services;
   const [localQuery, setLocalQuery] = useViewState("configuration:query", "");
   const query = outerQuery || (selection ? "" : localQuery);
   if (!plugins.length) return null;
+  const matches =
+    outerMatches ??
+    (query && !hidden
+      ? matchPluginConfigurations(
+          plugins,
+          parseSearchQuery(query, CONFIGURATION_SEARCH_FIELDS),
+          i18n.language,
+        )
+      : undefined);
+  const ordered = matches?.direct.size
+    ? [...plugins].sort(
+        (a, b) => Number(matches.direct.has(b.id)) - Number(matches.direct.has(a.id)),
+      )
+    : plugins;
   return (
     <section
       id="settings-plugin-configuration"
@@ -105,19 +123,22 @@ export function PluginConfigurationSectionView({
             fields={CONFIGURATION_SEARCH_FIELDS}
           />
         ) : null}
-        {plugins.map((plugin) => (
+        {ordered.map((plugin) => (
           <PluginGroup
             key={`${plugin.id}:${plugin.fingerprint}`}
             plugin={plugin}
             query={query}
+            matches={
+              query
+                ? (matches?.counts.get(plugin.id) ?? 0)
+                : (plugin.configuration?.fields.length ?? 0)
+            }
             visible={visible}
             services={services}
             selection={selection}
           />
         ))}
-        {query && !plugins.some((plugin) => matchingConfigurationFields(plugin, query).length) ? (
-          <p>{t("common.noResults")}</p>
-        ) : null}
+        {query && !matches?.total ? <p>{t("common.noResults")}</p> : null}
       </div>
     </section>
   );

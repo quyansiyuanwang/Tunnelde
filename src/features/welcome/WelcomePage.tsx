@@ -1,20 +1,23 @@
-import { brandMark } from "@/lib/brand";
-import { Download, Plus, Settings as SettingsIcon } from "lucide-react";
+import { openHostEditor } from "@/store/workspace/hostEditor";
+import { useApplicationIcon } from "@/lib/prefs/applicationIcon";
+import { BookOpen, Cable, Download, Plus, Settings as SettingsIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/form/Button";
 import { bindingsFor, displayShortcut } from "@/lib/keyboard/registry";
-import { useDialogs } from "@/store/dialogs";
-import { useHosts } from "@/store/hosts";
-import { useSettings } from "@/store/settings";
+import { useDialogs } from "@/store/ui/dialogs";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSettings } from "@/store/preferences/settings";
 import { useWorkspace } from "@/store/workspace";
+import { openTour } from "@/features/tour/state";
 import { SshConfigImportDialog } from "./SshConfigImportDialog";
 
 export function WelcomePage() {
   const { t } = useTranslation();
+  const applicationIcon = useApplicationIcon();
   const [importing, setImporting] = useState(false);
-  const openHostDialog = useDialogs((state) => state.openHost);
+  const openMethods = useDialogs((state) => state.openConnectionMethods);
   const openPage = useWorkspace((state) => state.openPage);
   const openHost = useWorkspace((state) => state.openHost);
   const hosts = useHosts((state) => state.hosts);
@@ -39,7 +42,7 @@ export function WelcomePage() {
       <div className="welcome__inner">
         <img
           className="welcome__mark"
-          src={brandMark}
+          src={applicationIcon}
           width={84}
           height={84}
           alt=""
@@ -49,8 +52,11 @@ export function WelcomePage() {
         <p className="welcome__tagline">{t("app.tagline")}</p>
 
         <div className="welcome__actions">
-          <Button variant="primary" leading={<Plus size={14} />} onClick={() => openHostDialog()}>
+          <Button variant="primary" leading={<Plus size={14} />} onClick={() => openHostEditor()}>
             {t("welcome.newHost")}
+          </Button>
+          <Button data-tour="quick-connect" leading={<Cable size={14} />} onClick={openMethods}>
+            {t("connectionMethods.title")}
           </Button>
           <Button
             variant="secondary"
@@ -60,6 +66,10 @@ export function WelcomePage() {
             {t("welcome.settings")}
           </Button>
         </div>
+
+        <Button variant="ghost" leading={<BookOpen size={15} />} onClick={openTour}>
+          {t("tour.title")}
+        </Button>
 
         <div className="welcome__import">
           <p>{t("sshImport.welcome")}</p>

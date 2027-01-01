@@ -1,12 +1,12 @@
+import { applicationLocales } from "@/i18n/locales";
 import { Resizer } from "@/components/layout/Resizer";
 import { Button } from "@/components/ui/form/Button";
 import { SearchToolbar } from "@/components/ui/layout/SearchToolbar";
 import { DiagnosticNotice } from "@/components/ui/overlay/DiagnosticNotice";
-import { matchingConfigurationFields } from "@/features/plugins/configuration/data/search";
-import { PanelViewBoundary } from "@/lib/panels/viewBoundary";
+import { matchPluginConfigurations } from "@/features/plugins/configuration/data/search";
+import { PanelViewBoundary } from "@/lib/panels/state/viewBoundary";
 import { COLOR_REGIONS } from "@/lib/prefs/colors";
 import { matchesSearch, toggleSearchFilter } from "@/lib/search/query";
-import { cn } from "@/lib/text/format";
 import { ChevronRight, RotateCcw, Search } from "lucide-react";
 import { Fragment, type CSSProperties } from "react";
 import {
@@ -16,12 +16,16 @@ import {
   SETTINGS_SECTIONS,
 } from "./catalog";
 import { PreferenceFieldsView } from "./components/PreferenceFieldsView";
-import { SettingsJsonDialog } from "./components/SettingsJsonDialog";
-import { SettingsPluginNavigation } from "./components/SettingsPluginNavigation";
+import { SettingsJsonButton } from "./components/SettingsJsonButton";
+import { SettingsNavigation } from "./components/SettingsNavigation";
+import { SettingsResults } from "./components/SettingsResults";
+import { matchesPluginSecuritySettings, matchesSecuritySettings } from "./data/securitySearch";
+import { specialSettingsNavigation } from "./data/specialNavigation";
+import { pluginNavigation } from "./data/pluginNavigation";
 import { preferenceMetadata, protectedPreference } from "./data/preferenceMetadata";
-import type { SettingsPageServices } from "./settingsPageServices";
+import type { SettingsPageServices } from "./runtime/settingsPageServices";
+import { useSettingsPage } from "./runtime/useSettingsPage";
 
-/** Full production settings UI; document-owned effects and custom sections are injected. */
 export function SettingsPageView(props: { visible?: boolean; services: SettingsPageServices }) {
   const {
     visiblePage,
@@ -42,9 +46,9 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
     confirm,
     query,
     setQuery,
-    setPluginSelection,
+    showPlugin,
     pluginAnchor,
-    setPluginAnchor,
+    navigateTo,
     navWidth,
     setNavWidth,
     selectedPlugin,
@@ -56,6 +60,8 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
     body,
     content,
     settingsId,
+    navigationGroup,
+    setNavigationGroup,
     clearNumberDrafts,
     filtering,
     definitions,
@@ -106,7 +112,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
               {t("settings.modifiedOnly")}
               <span>{definitions.filter(isModified).length}</span>
             </label>
-            <SettingsJsonDialog services={services} settings={settings} />
+            <SettingsJsonButton services={services} />
           </>
         }
       />
@@ -128,58 +134,57 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
         ref={content}
         style={{ "--settings-nav-width": `${navWidth}px` } as CSSProperties}
       >
-        <nav className="settings__nav" aria-label={t("settings.title")}>
-          {SETTINGS_SECTIONS.map((item) => (
-            <Fragment key={item}>
-              <button
-                type="button"
-                className={cn("settings__nav-item", !filtering && item === section && "is-active")}
-                aria-current={!filtering && item === section ? "page" : undefined}
-                onClick={() => showSection(item)}
-              >
-                {t(SECTION_LABELS[item])}
-              </button>
-              {!filtering && item === "plugins" && section === "plugins" ? (
-                <SettingsPluginNavigation
-                  plugins={plugins}
-                  sources={pluginSources}
-                  selection={selectedPlugin}
-                  anchor={pluginAnchor}
-                  onAnchor={showPluginAnchor}
-                  onPlugin={(selection, anchor) => {
-                    setPluginAnchor(anchor);
-                    setPluginSelection(selection);
-                  }}
-                />
-              ) : null}
-              {!filtering && item === section && (SETTINGS_GROUPS[item]?.length ?? 0) > 0 ? (
-                <div className="settings__nav-group settings__nav-group--preferences">
-                  {(SETTINGS_GROUPS[item] ?? []).map((group) => (
-                    <button
-                      type="button"
-                      key={group.id}
-                      className="settings__nav-item settings__nav-item--child"
-                      aria-controls={`${settingsId}-${group.id}`}
-                      onClick={() => {
-                        const scroller = body.current;
-                        const target = scroller?.ownerDocument.getElementById(
-                          `${settingsId}-${group.id}`,
-                        );
-                        if (!scroller || !target || !scroller.contains(target)) return;
-                        // scrollIntoView also scrolls clipped application ancestors.
-                        // Local layout offsets remain correct inside a scaled iframe.
-                        const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
-                        scroller.scrollTop = target.offsetTop - margin;
-                      }}
-                    >
-                      {t(group.label)}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </Fragment>
-          ))}
-        </nav>
+        <SettingsNavigation
+          depth={settings.settingsNavigationDepth}
+          activeId={
+            filtering
+              ? null
+              : section === "plugins"
+                ? selectedPlugin
+                  ? "settings-plugin-configuration-" +
+                    selectedPlugin.pluginId +
+                    (selectedPlugin.groupId ? "-" + selectedPlugin.groupId : "")
+                  : (pluginAnchor ?? section)
+                : navigationGroup?.section === section
+                  ? navigationGroup.id
+                  : section
+          }
+          nodes={SETTINGS_SECTIONS.map((item) => ({
+            id: item,
+            label: t(SECTION_LABELS[item]),
+            onSelect: () => {
+              setNavigationGroup(null);
+              showSection(item);
+            },
+            childrenClassName:
+              item === "plugins" ? "settings__nav-children" : "settings__nav-group--preferences",
+            children:
+              filtering || item !== section
+                ? undefined
+                : item === "plugins"
+                  ? pluginNavigation({
+                      plugins,
+                      sources: pluginSources,
+                      t,
+                      locale: i18n.language,
+                      onAnchor: showPluginAnchor,
+                      onPlugin: showPlugin,
+                    })
+                  : (specialSettingsNavigation(item, t, (anchor) => {
+                      setNavigationGroup({ section: item, id: anchor });
+                      navigateTo(anchor);
+                    }) ??
+                    SETTINGS_GROUPS[item]?.map((group) => ({
+                      id: `${item}-${group.id}`,
+                      label: t(group.label),
+                      controls: `${settingsId}-${group.id}`,
+                      onSelect: () => {
+                        setNavigationGroup({ section: item, id: `${item}-${group.id}` });
+                        navigateTo(`${settingsId}-${group.id}`);
+                      },
+                    }))),
+          }))}
+        />
         <Resizer
           value={navWidth}
           min={150}
@@ -207,16 +212,27 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
           >
             <SettingsResults
               render={() => {
-                const configurationCount = modifiedOnly
-                  ? 0
-                  : plugins.reduce(
-                      (count, plugin) => count + matchingConfigurationFields(plugin, query).length,
-                      0,
-                    );
+                const matches =
+                  filtering && !modifiedRequested
+                    ? matchPluginConfigurations(plugins, search, i18n.language)
+                    : undefined;
+                const showConfiguration = filtering ? !!matches?.total : section === "plugins";
+                const pluginFirst = !!matches?.direct.size;
+                const configuration = (
+                  <Fragment key="configuration">
+                    {services.renderConfiguration({
+                      query,
+                      matches,
+                      selection: filtering ? null : selectedPlugin,
+                      hidden: !showConfiguration,
+                      visible: visiblePage && showConfiguration,
+                    })}
+                  </Fragment>
+                );
                 const storageText = [
                   "storage",
                   "migration",
-                  ...["en-US", "zh-CN"].flatMap((language) => {
+                  ...applicationLocales.flatMap((language) => {
                     const translate = i18n.getFixedT(language);
                     return [
                       translate("storage.title"),
@@ -227,6 +243,26 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                 ]
                   .join(" ")
                   .toLocaleLowerCase();
+                const showClients =
+                  !modifiedRequested &&
+                  (!filtering
+                    ? section === "network"
+                    : matchesSearch(
+                        search,
+                        [
+                          "ssh vnc telnet rdp serial putty tigervnc remmina mstsc",
+                          ...applicationLocales.flatMap((language) => {
+                            const translate = i18n.getFixedT(language);
+                            return [
+                              translate("connectionClients.title"),
+                              translate("connectionMethods.serial"),
+                            ];
+                          }),
+                        ]
+                          .join(" ")
+                          .toLocaleLowerCase(),
+                        { section: "network", id: "connectionClients", is: [] },
+                      ));
                 const showStorage =
                   !modifiedRequested &&
                   (!filtering
@@ -236,6 +272,10 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                         id: "storage",
                         is: [],
                       }));
+                const showSecurity =
+                  filtering && !modifiedRequested && matchesSecuritySettings(search, i18n);
+                const showPluginSecurity =
+                  filtering && !modifiedRequested && matchesPluginSecuritySettings(search, i18n);
                 const showHabits =
                   !modifiedRequested &&
                   (!filtering
@@ -244,7 +284,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                         search,
                         [
                           "habits",
-                          ...["en-US", "zh-CN"].flatMap((language) => {
+                          ...applicationLocales.flatMap((language) => {
                             const translate = i18n.getFixedT(language);
                             return [
                               translate("habits.title"),
@@ -266,7 +306,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                   if (modifiedOnly && !isModified(item)) return false;
                   const text = [
                     item.key,
-                    ...["en-US", "zh-CN"].flatMap((language) => {
+                    ...applicationLocales.flatMap((language) => {
                       const translate = i18n.getFixedT(language);
                       return [
                         translate(item.label),
@@ -292,29 +332,33 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                     is: isModified(item) ? ["modified"] : [],
                   });
                 });
+                const resultCount =
+                  visible.length +
+                  Number(showClients) +
+                  Number(showStorage) +
+                  Number(showHabits) +
+                  Number(showSecurity) +
+                  Number(showPluginSecurity) +
+                  (matches?.total ?? 0);
                 return (
                   <>
                     {filtering ? (
                       <div className="settings-results">
-                        <span>
-                          {t("settings.resultCount", {
-                            count:
-                              visible.length +
-                              Number(showStorage) +
-                              Number(showHabits) +
-                              configurationCount,
-                          })}
-                        </span>
+                        <span>{t("settings.resultCount", { count: resultCount })}</span>
                         <Button size="sm" variant="ghost" onClick={clearFilters}>
                           {t("settings.clearFilters")}
                         </Button>
                       </div>
                     ) : null}
+                    {pluginFirst && configuration}
                     {SETTINGS_SECTIONS.filter(
                       (item) =>
                         visible.some((definition) => definition.section === item) ||
+                        (item === "network" && showClients) ||
                         (item === "advanced" && showStorage) ||
                         (item === "habits" && showHabits) ||
+                        (item === "security" && showSecurity) ||
+                        (item === "plugins" && showPluginSecurity) ||
                         (!filtering && item === section),
                     ).map((item) => (
                       <section
@@ -325,6 +369,7 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                         <div className="settings-section__head">
                           <h2 className="settings-section__title">{t(SECTION_LABELS[item])}</h2>
                           {item !== "habits" &&
+                          item !== "security" &&
                           item !== "plugins" &&
                           item !== "shortcuts" &&
                           item !== "about" ? (
@@ -350,6 +395,17 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                             <p className="settings-section__intro">
                               {t("settings.filePaneDefaultsHint")}
                             </p>
+                          ) : null}
+                          {item === "security" ? (
+                            <>
+                              {services.renderSpecial("security")}
+                              {services.renderSpecial("knownHosts", { expanded: filtering })}
+                            </>
+                          ) : null}
+                          {item === "plugins" && showPluginSecurity ? (
+                            <div id="settings-plugin-security-search" className="settings-anchor">
+                              {services.renderSpecial("pluginSecurity", { expanded: true })}
+                            </div>
                           ) : null}
                           {item === "habits" ? services.renderSpecial("habits") : null}
                           {item === "plugins" && !filtering && !selectedPlugin
@@ -454,6 +510,15 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                                 ),
                               })
                             : null}
+                          {item === "network" && showClients ? (
+                            <div
+                              id="settings-network-clients"
+                              className="settings-anchor"
+                              data-settings-group="connection-clients"
+                            >
+                              {services.renderSpecial("connectionClients")}
+                            </div>
+                          ) : null}
                           {item === "advanced" && showStorage ? (
                             <details
                               id={`${settingsId}-storage`}
@@ -503,19 +568,8 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
                         </div>
                       </section>
                     ))}
-                    {services.renderConfiguration({
-                      query,
-                      selection: filtering ? null : selectedPlugin,
-                      hidden: !(
-                        (!filtering && section === "plugins") ||
-                        (filtering && configurationCount > 0)
-                      ),
-                      visible:
-                        visiblePage &&
-                        ((!filtering && section === "plugins") ||
-                          (filtering && configurationCount > 0)),
-                    })}
-                    {filtering && visible.length === 0 && !showStorage && !configurationCount ? (
+                    {!pluginFirst && configuration}
+                    {filtering && resultCount === 0 ? (
                       <div className="settings-empty">
                         <Search size={24} aria-hidden="true" />
                         <p>{t("common.noResults")}</p>
@@ -534,9 +588,3 @@ export function SettingsPageView(props: { visible?: boolean; services: SettingsP
     </div>
   );
 }
-
-function SettingsResults({ render }: { render: () => React.ReactNode }) {
-  return render();
-}
-
-import { useSettingsPage } from "./useSettingsPage";

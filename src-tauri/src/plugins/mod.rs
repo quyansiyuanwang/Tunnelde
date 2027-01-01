@@ -54,10 +54,14 @@ use tokio::sync::{Mutex, RwLock};
 
 use crate::error::{AppError, AppResult};
 use crate::plugins::host::PluginHost;
-use crate::plugins::manifest::{PluginCommand, PluginManifest, PluginTheme, PluginView};
+use crate::plugins::manifest::{
+    PluginApplicationIcon, PluginCommand, PluginManifest, PluginTheme, PluginView,
+};
 use crate::plugins::wasm::WasmPlugin;
 
 pub const STATE_EVENT: &str = "plugin://state";
+
+pub(crate) mod application_icons;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -93,6 +97,7 @@ pub struct PluginInfo {
     pub host_details: Vec<host_details::Contribution>,
     pub configuration:
         Option<crate::services::plugin_configuration::contracts::schema::Declaration>,
+    pub localization: Option<manifest::localization::Localization>,
     pub description: Option<String>,
     pub commands: Vec<PluginCommand>,
     pub views: Vec<PluginView>,
@@ -110,6 +115,7 @@ pub struct PluginInfo {
     pub themes: Vec<PluginTheme>,
     pub tags: Vec<String>,
     pub file_icon_themes: Vec<file_icons::FileIconTheme>,
+    pub application_icons: Vec<PluginApplicationIcon>,
     pub file_previews: Vec<crate::preview::providers::Provider>,
     pub mounted_file_reveal: bool,
     pub traffic_adapters: Vec<PluginTrafficAdapter>,
@@ -126,6 +132,8 @@ pub struct PluginsManager {
     mutations: Arc<RwLock<()>>,
     snapshots: std::sync::RwLock<HashMap<String, PluginInfo>>,
     runtime_sources: std::sync::RwLock<HashMap<String, (String, security::Lease)>>,
+    idle_stops: std::sync::Mutex<HashMap<String, u64>>,
+    next_idle_stop: std::sync::atomic::AtomicU64,
     pub(super) security: Arc<security::PluginSecurity>,
     status_bar: contributions::Registry<status_bar::StatusBarItem>,
     tab_bar: contributions::Registry<tab_bar::TabBarItem>,
@@ -331,6 +339,8 @@ impl PluginsManager {
             mutations: Arc::new(RwLock::new(())),
             snapshots: std::sync::RwLock::new(snapshots),
             runtime_sources: std::sync::RwLock::new(HashMap::new()),
+            idle_stops: std::sync::Mutex::new(HashMap::new()),
+            next_idle_stop: std::sync::atomic::AtomicU64::new(1),
             security: Arc::new(security::PluginSecurity::default()),
             status_bar: contributions::Registry::default(),
             tab_bar: contributions::Registry::default(),

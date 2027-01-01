@@ -1,3 +1,5 @@
+import type { FileHistoryEntry } from "@/lib/files/history";
+import type { TransferBatch } from "@/lib/api/transfers";
 import type {
   FontCatalogue,
   FontImport,
@@ -51,6 +53,7 @@ import type {
   PluginDownload,
   NodeRuntimeInfo,
   RemoteStats,
+  RollbackApproval,
   TextFile,
   Settings,
   SshConnectRequest,
@@ -147,6 +150,9 @@ export const api = {
   testProxyQuality: (proxy: string, host: string, port: number) =>
     invoke<NetworkConnectionQuality>("proxy_test_quality", { proxy, host, port }),
   appInfo: () => invoke<AppInfo>("app_info"),
+  applicationIcon: () => invoke<string | null>("application_icon_get"),
+  pluginApplicationIcon: (pluginId: string, iconId: string) =>
+    invoke<string>("plugin_application_icon", { pluginId, iconId }),
   clipboardReadText: () => invoke<string>("clipboard_read_text"),
   clipboardWriteText: (text: string) => invoke<void>("clipboard_write_text", { text }),
   windowHabits: () =>
@@ -155,7 +161,8 @@ export const api = {
   saveHabits: (values: Record<string, string>) => invoke<void>("habits_save", { values }),
   resetWindowHabits: () => invoke<void>("habits_reset_windows"),
   settings: () => invoke<Settings>("settings_get"),
-  updateSettings: (patch: SettingsPatch) => invoke<Settings>("settings_update", { patch }),
+  updateSettings: (patch: SettingsPatch, expected?: Record<string, unknown>) =>
+    invoke<Settings>("settings_update", { patch, ...(expected === undefined ? {} : { expected }) }),
   resetSettings: () => invoke<Settings>("settings_reset"),
   settingsProfiles: () => invoke<SettingsProfile[]>("settings_profiles_list"),
   settingsProfilesSnapshot: () => invoke<SettingsProfilesSnapshot>("settings_profiles_snapshot"),
@@ -171,11 +178,28 @@ export const api = {
   setLocale: (locale: string) => invoke<void>("set_locale", { locale }),
 
   hostsSnapshot: () => invoke<HostsSnapshot>("hosts_snapshot"),
+  forwardingHostsList: () => invoke<Host[]>("forwarding_hosts_list"),
+  forwardingHostsSnapshot: () => invoke<HostsSnapshot>("forwarding_hosts_snapshot"),
+  forwardingHostsReorder: (ids: string[]) => invoke<void>("forwarding_hosts_reorder", { ids }),
+  forwardingHostImport: (hostId: string) => invoke<Host>("forwarding_host_import", { hostId }),
+  forwardingHostDelete: (id: string) => invoke<void>("forwarding_host_delete", { id }),
+  forwardingHostMove: (id: string, groupId: string | null, favorite: boolean, ids: string[]) =>
+    invoke<void>("forwarding_host_move", { id, groupId, favorite, ids }),
+  forwardingHostFavorite: (id: string, favorite: boolean) =>
+    invoke<void>("forwarding_host_favorite", { id, favorite }),
+  forwardingHostGroupCreate: (input: { name: string; parentId: string | null }) =>
+    invoke<Group>("forwarding_host_group_create", { input }),
+  forwardingHostGroupUpdate: (id: string, input: { name: string; parentId: string | null }) =>
+    invoke<Group>("forwarding_host_group_update", { id, input }),
+  forwardingHostGroupDelete: (id: string) => invoke<void>("forwarding_host_group_delete", { id }),
+  forwardingHostGroupsReorder: (ids: string[]) =>
+    invoke<void>("forwarding_host_groups_reorder", { ids }),
   createHost: (input: HostInput) => invoke<Host>("host_create", { input }),
   updateHost: (id: string, input: HostInput) => invoke<Host>("host_update", { id, input }),
   deleteHost: (id: string) => invoke<void>("host_delete", { id }),
   markHostUsed: (id: string) => invoke<void>("host_mark_used", { id }),
   hostsReorder: (ids: string[]) => invoke<void>("hosts_reorder", { ids }),
+  groupsReorder: (ids: string[]) => invoke<void>("groups_reorder", { ids }),
 
   createGroup: (input: { name: string; parentId?: string | null }) =>
     invoke<Group>("group_create", { input }),
@@ -190,7 +214,8 @@ export const api = {
 
   updateState: () => invoke<UpdateState>("update_state"),
   checkUpdates: (force = true) => invoke<UpdateState>("update_check", { force }),
-  installUpdate: () => invoke<UpdateState>("update_install"),
+  installUpdate: (rollback?: RollbackApproval) =>
+    invoke<UpdateState>("update_install", { rollback }),
   releaseHistory: () => invoke<ReleaseHistory>("release_history"),
   updateHistory: (version: string) => invoke<ReleaseHistory>("update_history", { version }),
   openReleasePage: () => invoke<void>("open_release_page"),
@@ -358,13 +383,20 @@ export const api = {
   sftpMkdir: (sessionId: string, path: string) => invoke<void>("sftp_mkdir", { sessionId, path }),
   sftpRename: (sessionId: string, from: string, to: string, overwrite = false) =>
     invoke<void>("sftp_rename", { sessionId, from, to, overwrite }),
-  sftpDelete: (sessionId: string, path: string, isDir: boolean) =>
-    invoke<void>("sftp_delete", { sessionId, path, isDir }),
+  sftpDelete: (sessionId: string, path: string, isDir: boolean, permanent = false) =>
+    invoke<void>("sftp_delete", { sessionId, path, isDir, permanent }),
   localMkdir: (path: string) => invoke<void>("local_mkdir", { path }),
   localCreateFile: (path: string) => invoke<void>("local_create_file", { path }),
   localRename: (from: string, to: string, overwrite = false) =>
     invoke<void>("local_rename", { from, to, overwrite }),
-  localDelete: (path: string, isDir: boolean) => invoke<void>("local_delete", { path, isDir }),
+  filesHistory: (sessionId: string | null) =>
+    invoke<FileHistoryEntry[]>("files_history", { sessionId }),
+  filesForget: (sessionId: string | null, id: string) =>
+    invoke<void>("files_forget", { sessionId, id }),
+  filesUndo: (sessionId: string | null, id: string, redo = false) =>
+    invoke<void>("files_undo", { sessionId, id, redo }),
+  localDelete: (path: string, isDir: boolean, permanent = false) =>
+    invoke<void>("local_delete", { path, isDir, permanent }),
   sftpCreateFile: (sessionId: string, path: string) =>
     invoke<void>("sftp_create_file", { sessionId, path }),
   sftpCopy: (sessionId: string, from: string, to: string, overwrite = false) =>
@@ -422,6 +454,7 @@ export const api = {
     toPath: string,
     removeSource: boolean,
     overwrite = false,
+    batch?: TransferBatch,
   ) =>
     invoke<string>("fs_transfer", {
       fromSession,
@@ -430,6 +463,7 @@ export const api = {
       toPath,
       removeSource,
       overwrite,
+      batch,
     }),
   transferCancel: (transferId: string) => invoke<void>("transfer_cancel", { transferId }),
 

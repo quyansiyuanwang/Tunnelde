@@ -96,4 +96,39 @@ CREATE TABLE host_plugin_fields (
 "#,
     include_str!("../services/credentials/bindings/schema.sql"),
     include_str!("../services/mounts/schema.sql"),
+    include_str!("../vault/secure/schema.sql"),
+    r#"
+ALTER TABLE hosts ADD COLUMN protocol TEXT NOT NULL DEFAULT 'ssh';
+ALTER TABLE hosts ADD COLUMN serial_device TEXT;
+ALTER TABLE hosts ADD COLUMN baud_rate INTEGER;
+ALTER TABLE hosts ADD COLUMN serial_options TEXT;
+"#,
+    r#"
+CREATE TABLE rdp_certificates (
+    host TEXT NOT NULL,
+    port INTEGER NOT NULL CHECK (port BETWEEN 1 AND 65535),
+    fingerprint TEXT NOT NULL,
+    revision TEXT NOT NULL,
+    PRIMARY KEY (host, port)
+);
+"#,
+    r#"
+ALTER TABLE rdp_certificates ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE desktop_host_options (
+    host_id TEXT PRIMARY KEY REFERENCES hosts(id) ON DELETE CASCADE,
+    options TEXT NOT NULL
+);
+"#,
+    r#"
+ALTER TABLE hosts ADD COLUMN storage_scope TEXT NOT NULL DEFAULT 'main';
+CREATE INDEX idx_hosts_storage_scope ON hosts(storage_scope);
+"#,
+    r#"
+ALTER TABLE groups ADD COLUMN storage_scope TEXT NOT NULL DEFAULT 'main'
+    CHECK (storage_scope IN ('main', 'forwarding'));
+CREATE INDEX idx_groups_storage_scope ON groups(storage_scope);
+-- Before this migration every group belonged to the main host tree. Older
+-- editors could still submit its id when saving a forwarding profile.
+UPDATE hosts SET group_id = NULL WHERE storage_scope = 'forwarding' AND group_id IS NOT NULL;
+"#,
 ];

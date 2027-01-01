@@ -3,8 +3,8 @@ import type { ConnectionReview } from "@/lib/api/connections/review";
 import type { SshConnectRequest, SshSession } from "@/lib/api/types";
 import type { ForwardingAuthority } from "@/lib/extensions/forwarding/authority";
 import { copyText } from "@/lib/session/clipboard";
-import { usePanelWindows } from "@/store/panelWindows";
-import { useSsh } from "@/store/ssh";
+import { usePanelWindows } from "@/store/workspace/panelWindows";
+import { useSsh } from "@/store/session/ssh";
 import { forwardingGroupsStore } from "../data/groups";
 import { forwardingStore } from "../data/store";
 import type { ForwardGroup, ForwardRule, RevisionedRule } from "../model/contract";
@@ -72,7 +72,8 @@ export const localForwardingActions: ForwardingActions = Object.freeze<Forwardin
     const target = {
       id: rule.id,
       expectedRevision: rule.revision,
-      ...(request ? { request: structuredClone(request), review: review && { ...review } } : {}),
+      ...(request ? { request: structuredClone(request) } : {}),
+      ...(review ? { review: { ...review } } : {}),
     };
     const args = await authorizedArgs(authority);
     const connected = await invoke<SshSession>("forwarding_start_managed", { ...target, ...args });

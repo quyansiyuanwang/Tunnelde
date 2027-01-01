@@ -1,3 +1,4 @@
+import { editorShortcutIds } from "@/lib/keyboard/scopes";
 import { RefreshCw, Save, ShieldCheck, WandSparkles } from "lucide-react";
 
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -20,11 +21,11 @@ import type { EditorPageServices } from "../runtime/editorPageServices";
 
 import { mainEditorPageServices } from "../runtime/mainEditorPageServices";
 
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 
 import { presentError } from "@/lib/api/errors";
 
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 import type { TextEncoding } from "@/lib/api/types";
 
@@ -34,7 +35,7 @@ import { editorTextMap, editorToSource, sourceToEditor } from "../runtime/editor
 
 import { locationOffset } from "../runtime/largeEditorState";
 
-import { usePanelViewState } from "@/lib/panels/viewState";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
 
 import { EditorPreview, EditorPreviewControls, isEditorPreviewMode } from "./EditorPreview";
 import { EncodingPickerDialog } from "./EncodingPickerDialog";
@@ -278,33 +279,29 @@ export function EditorPageView({
         !entry || entry.loading || entry.error || entry.disconnected ? [] : model.commands;
       const document = services.document(tabId);
       let queue = Promise.resolve();
-      return services.shortcutCandidates(
-        event,
-        ["tab.close", ...commands.map((command) => command.id)],
-        (id) => {
-          if (id === "tab.close") {
-            services.close(tabId);
-            return true;
-          }
-          if (id === "editor.save" && settingUp) return true;
-          if (id === "editor.save")
-            queue = queue.then(async () => {
-              await save(tabId);
-            });
-          else if (id === "editor.undo" || id === "editor.redo") {
-            const selection = currentSourceSelection();
-            if (selection) services.rememberSelection(tabId, selection);
-            return services.undo(tabId, id === "editor.redo");
-          } else {
-            const action = commands.find((command) => command.id === id)?.plugin;
-            if (!action) return false;
-            queue = queue.then(async () => {
-              await services.openPluginAction(action, document);
-            });
-          }
+      return services.shortcutCandidates(event, editorShortcutIds(commands), (id) => {
+        if (id === "tab.close") {
+          services.close(tabId);
           return true;
-        },
-      );
+        }
+        if (id === "editor.save" && settingUp) return true;
+        if (id === "editor.save")
+          queue = queue.then(async () => {
+            await save(tabId);
+          });
+        else if (id === "editor.undo" || id === "editor.redo") {
+          const selection = currentSourceSelection();
+          if (selection) services.rememberSelection(tabId, selection);
+          return services.undo(tabId, id === "editor.redo");
+        } else {
+          const action = commands.find((command) => command.id === id)?.plugin;
+          if (!action) return false;
+          queue = queue.then(async () => {
+            await services.openPluginAction(action, document);
+          });
+        }
+        return true;
+      });
     });
   }, [active, save, tabId, entry, settingUp, services, model.commands]);
 
@@ -338,28 +335,30 @@ export function EditorPageView({
         <span className="editor-head__path" title={entry.path}>
           {entry.path}
         </span>
-        <Select
-          className="editor-head__encoding"
-          value={entry.encoding ?? "utf-8"}
-          label={t(entry.decodeError ? "editor.reopenEncodingTitle" : "editor.saveEncoding")}
-          disabled={
-            reopening ||
-            entry.loading ||
-            (!!entry.error && !entry.decodeError) ||
-            entry.disconnected ||
-            entry.saving
-          }
-          options={encodingOptions}
-          onChange={(value) => changeEncoding(value as TextEncoding)}
-          footerAction={
-            !dirty
-              ? {
-                  label: t("editor.reopenEncoding"),
-                  onSelect: () => setReopenPicker(true),
-                }
-              : undefined
-          }
-        />
+        {entry.origin?.kind !== "settings" ? (
+          <Select
+            className="editor-head__encoding"
+            value={entry.encoding ?? "utf-8"}
+            label={t(entry.decodeError ? "editor.reopenEncodingTitle" : "editor.saveEncoding")}
+            disabled={
+              reopening ||
+              entry.loading ||
+              (!!entry.error && !entry.decodeError) ||
+              entry.disconnected ||
+              entry.saving
+            }
+            options={encodingOptions}
+            onChange={(value) => changeEncoding(value as TextEncoding)}
+            footerAction={
+              !dirty
+                ? {
+                    label: t("editor.reopenEncoding"),
+                    onSelect: () => setReopenPicker(true),
+                  }
+                : undefined
+            }
+          />
+        ) : null}
         {entry.sessionId ? (
           <Tooltip
             content={

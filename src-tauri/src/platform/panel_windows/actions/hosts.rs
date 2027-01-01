@@ -36,6 +36,12 @@ pub(crate) enum HostCommand {
     Edit {
         host: HostTarget,
     },
+    EditRoute {
+        host: HostTarget,
+    },
+    EditRdpSettings {
+        host: HostTarget,
+    },
     Delete {
         host: HostTarget,
     },
@@ -79,6 +85,11 @@ pub(crate) enum HostCommand {
         group: Option<HostTarget>,
         favorite: bool,
     },
+    MoveGroup {
+        group: HostTarget,
+        target: HostTarget,
+        position: Position,
+    },
     NewHost {
         group: Option<HostTarget>,
     },
@@ -86,6 +97,7 @@ pub(crate) enum HostCommand {
     ImportSsh {},
     Import {},
     ExportAll {},
+    ServerOverview {},
     EditGroup {
         group: HostTarget,
     },
@@ -142,6 +154,8 @@ impl HostCommand {
             | Self::Sftp { host }
             | Self::Favorite { host }
             | Self::Edit { host }
+            | Self::EditRoute { host }
+            | Self::EditRdpSettings { host }
             | Self::Delete { host }
             | Self::Duplicate { host } => Some(&host.id),
             _ => None,
@@ -154,6 +168,8 @@ impl HostCommand {
             | Self::Connect { host }
             | Self::Open { host }
             | Self::Edit { host }
+            | Self::EditRoute { host }
+            | Self::EditRdpSettings { host }
             | Self::Delete { host }
             | Self::Favorite { host }
             | Self::Duplicate { host }
@@ -170,6 +186,9 @@ impl HostCommand {
             }
             Self::MoveToGroup { host, group, .. } => {
                 host.valid() && group.as_ref().is_none_or(HostTarget::valid)
+            }
+            Self::MoveGroup { group, target, .. } => {
+                group.valid() && target.valid() && group.id != target.id
             }
             Self::NewHost { group } => group.as_ref().is_none_or(HostTarget::valid),
             Self::EditGroup { group } | Self::DeleteGroup { group } => group.valid(),

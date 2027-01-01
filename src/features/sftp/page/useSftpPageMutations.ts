@@ -1,7 +1,7 @@
 import { presentError } from "@/lib/api/errors";
 import type { FileEntry, FsSource } from "@/lib/api/types";
 import { parentOf, sameSource, validName } from "@/lib/files/dnd";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { type FilePaneOptions } from "@/store/workspace";
 
 import { LOCAL_SOURCE } from "@/lib/files/fs";
@@ -16,14 +16,15 @@ export function useSftpPageMutations(
 ) {
   const {
     bodies,
-    cache,
     clip,
     confirm,
     copyText,
+    currentView,
     discoverMountedFileActions,
     fileMenuCommands,
     fs,
     instanceId,
+    invalidate,
     load,
     mutations,
     nativeDropRef,
@@ -33,7 +34,6 @@ export function useSftpPageMutations(
     panesRef,
     patch,
     preferencesFor,
-    preloader,
     requested,
     reveal,
     revealMountedFile,
@@ -50,7 +50,6 @@ export function useSftpPageMutations(
     tabId,
     typeSelectStateRef,
     updateView,
-    visibleEntries,
     visiblePaneIds,
     watchCutCompletion,
   } = model;
@@ -58,7 +57,6 @@ export function useSftpPageMutations(
     activateColumn,
     navigate,
     previewBrowser,
-    primaryEntry,
     selectAt,
     selectByText,
     selectEntry,
@@ -72,15 +70,11 @@ export function useSftpPageMutations(
     clipSelection,
     pasteInto,
     transferSelected,
-    approveTargets,
     handleDrop,
-    runBatch,
-    startTransfer,
   } = useSftpTransferActions({
     fs,
     watchCutCompletion,
-    preloader,
-    cache,
+    invalidate,
     services,
     instanceId,
     visiblePaneIds,
@@ -236,7 +230,7 @@ export function useSftpPageMutations(
     }
   };
 
-  const removeSelection = (id: PaneId) => {
+  const removeSelection = (id: PaneId, permanent = false) => {
     const source = panesRef.current[id].source;
     const entries = selectedEntries(id);
     if (entries.length === 0) {
@@ -244,16 +238,19 @@ export function useSftpPageMutations(
     }
     const single = entries.length === 1 ? entries[0] : null;
     confirm({
-      title: t("sftp.deleteTitle"),
-      body: single
-        ? t("sftp.deleteBody", { name: single.name })
-        : t("sftp.deleteManyBody", { count: entries.length }),
-      confirmLabel: t("common.delete"),
+      title: t(permanent ? "sftp.permanentDelete" : "sftp.deleteTitle"),
+      body: permanent
+        ? t("sftp.permanentDeleteHint", { count: entries.length })
+        : single
+          ? t("sftp.deleteBody", { name: single.name })
+          : t("sftp.deleteManyBody", { count: entries.length }),
+      confirmLabel: t(permanent ? "sftp.permanentDelete" : "common.delete"),
       danger: true,
       onConfirm: async () => {
         try {
           for (const entry of entries) {
-            await fs.remove(source, entry.path, entry.isDir);
+            if (permanent) await fs.remove(source, entry.path, entry.isDir, true);
+            else await fs.remove(source, entry.path, entry.isDir);
           }
         } catch (error) {
           toast(presentError(error), "error");
@@ -318,8 +315,7 @@ export function useSftpPageMutations(
     discoverMountedFileActions,
     revealMountedFile,
     pageRef,
-    primaryEntry,
-    selectedEntries,
+    currentView,
     setActive,
     activateColumn,
     selectEntry,
@@ -327,7 +323,6 @@ export function useSftpPageMutations(
     toggleHidden,
     travel,
     requested,
-    visibleEntries,
     selectAt,
     typeSelectStateRef,
     selectByText,
@@ -413,7 +408,6 @@ export function useSftpPageMutations(
 
   return {
     applyEntry,
-    approveTargets,
     chooseSource,
     clipSelection,
     commitCreate,
@@ -429,10 +423,8 @@ export function useSftpPageMutations(
     refreshSource,
     removeSelection,
     retainOtherPane,
-    runBatch,
     startCreate,
     startRename,
-    startTransfer,
     toggleHidden,
     transferSelected,
   };

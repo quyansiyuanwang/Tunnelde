@@ -45,6 +45,7 @@ impl Fixture {
                     key: "private-task-identity".into(),
                     ticket: "opaque-ticket".into(),
                     action_id: "pause".into(),
+                    interaction: None,
                 },
                 self.now,
             )
@@ -76,7 +77,16 @@ impl Fixture {
 }
 #[test]
 fn transfer_grammar_is_closed_bounded_and_cannot_accept_arbitrary_targets() {
+    serde_json::from_value::<ViewAction>(json!({
+        "kind":"transfer","key":"k","ticket":"t","command":{"operation":"restoreCleanup"}
+    }))
+    .unwrap()
+    .validate()
+    .unwrap();
     for value in [
+        json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"restoreCleanup","path":"/arbitrary"}}),
+        json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"dismissCleanup"}}),
+        json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"dismissCleanup","interaction":"i","path":"/arbitrary"}}),
         json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"inspect","location":"to","path":"/arbitrary"}}),
         json!({"kind":"transferPrompt","key":"k","ticket":"t","interaction":"g","handle":"p","command":{"operation":"connect","hostId":"other","credentials":{}}}),
         json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"speedLimit","kib":-1}}),
@@ -85,6 +95,7 @@ fn transfer_grammar_is_closed_bounded_and_cannot_accept_arbitrary_targets() {
         assert!(serde_json::from_value::<ViewAction>(value).is_err());
     }
     for value in [
+        json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"dismissCleanup","interaction":""}}),
         json!({"kind":"transfer","key":"k","ticket":"t","command":{"operation":"speedLimit","kib":1048577}}),
         json!({"kind":"transferPrompt","key":"k","ticket":"t","interaction":"g","handle":"p","command":{"operation":"connect","password":"x".repeat(8193),"credentials":{}}}),
         json!({"kind":"transferResume","key":"k","ticket":"t","interaction":""}),
@@ -95,6 +106,38 @@ fn transfer_grammar_is_closed_bounded_and_cannot_accept_arbitrary_targets() {
             .is_err());
     }
 }
+#[test]
+fn dismissing_pending_cleanup_requires_the_original_live_interaction() {
+    let mut f = Fixture::new();
+    let request = |interaction: &str| {
+        serde_json::from_value::<ViewAction>(json!({
+            "kind":"transfer","key":"k","ticket":"t",
+            "command":{"operation":"dismissCleanup","interaction":interaction}
+        }))
+        .unwrap()
+    };
+    assert!(f
+        .registry
+        .request_action("source", &f.source, &f.lease, request("fake"), f.now)
+        .is_err());
+    let guard = f
+        .registry
+        .begin_interaction("source", &f.source, &f.lease)
+        .unwrap();
+    f.registry
+        .request_action("source", &f.source, &f.lease, request(&guard), f.now)
+        .unwrap();
+    f.registry
+        .end_interaction("source", &f.source, &f.lease, &guard)
+        .unwrap();
+    assert!(f
+        .registry
+        .claim_actions(MAIN, &f.main, f.now)
+        .unwrap()
+        .is_empty());
+    assert!(f.can_return());
+}
+
 #[test]
 fn transfer_consent_is_checked_on_admission_and_claim_not_just_in_react() {
     let mut f = Fixture::new();
@@ -196,9 +239,26 @@ fn transfer_consent_is_checked_on_admission_and_claim_not_just_in_react() {
         .is_err());
 }
 #[test]
+fn reconnect_accepts_only_an_ended_session_reference_from_connections() {
+    let request: ViewAction =
+        serde_json::from_value(json!({"kind":"reconnect","sessionId":"ended"})).unwrap();
+    assert_eq!(request.panel(), "connections");
+    request.validate().unwrap();
+    for session_id in [String::new(), "x".repeat(129)] {
+        assert!(ViewAction::Reconnect { session_id }.validate().is_err());
+    }
+    let mut f = Fixture::new();
+    assert!(f
+        .registry
+        .request_action("source", &f.source, &f.lease, request, f.now)
+        .is_err());
+}
+#[test]
 fn closed_grammar_and_panel_binding_cannot_be_used_as_an_arbitrary_command_proxy() {
     for value in [
         json!({"kind":"invoke", "command":"host_delete"}),
+        json!({"kind":"reconnect","sessionId":"ended","hostId":"spoof"}),
+        json!({"kind":"reconnect","sessionId":"ended","password":"spoof"}),
         json!({"kind":"clearTasks", "hostId":"spoof"}),
         json!({"kind":"task","key":"k","ticket":"t","actionId":"pause","windowId":"main"}),
     ] {
@@ -226,7 +286,8 @@ fn closed_grammar_and_panel_binding_cannot_be_used_as_an_arbitrary_command_proxy
             ViewAction::Task {
                 key: "k".repeat(1025),
                 ticket: "t".into(),
-                action_id: "pause".into()
+                action_id: "pause".into(),
+                interaction: None,
             },
             f.now
         )

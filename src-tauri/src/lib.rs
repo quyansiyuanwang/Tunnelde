@@ -23,13 +23,20 @@ mod storage;
 mod update;
 mod vault;
 
+// The macro embeds a process-wide Info.plist symbol on macOS. Keep one expansion
+// for both application startup and the package version test.
+fn application_context() -> tauri::Context<tauri::Wry> {
+    tauri::generate_context!()
+}
+
 pub fn run() {
-    use platform::{menu, tray, window};
+    use platform::{application_icon, menu, tray, window};
 
     tauri::Builder::default()
         .manage(automation::transport::Lifecycle::default())
         .manage(window::StartupWindow::default())
         .manage(platform::panel_windows::native::Registry::default())
+        .manage(platform::rdp::Registry::default())
         .manage(window::close::Registry::default())
         .manage(platform::application_actions::Registry::default())
         .manage(platform::background::BackgroundWindow::default())
@@ -107,6 +114,7 @@ pub fn run() {
             if webview.label() == "main"
                 && matches!(payload.event(), tauri::webview::PageLoadEvent::Started)
             {
+                platform::rdp::reset(webview.app_handle());
                 platform::window::close::reset(webview.app_handle());
                 platform::application_actions::reset(webview.app_handle());
             }
@@ -121,6 +129,7 @@ pub fn run() {
                 );
             }
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                platform::rdp::reset(window.app_handle());
                 platform::application_actions::reset(window.app_handle());
                 window.state::<preview::Registry>().clear();
                 window
@@ -144,9 +153,19 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle().clone();
-            state::init(&handle).inspect_err(|error| {
-                diagnostics::failure::native("startup", "state.initialize", error);
-            })?;
+            if let Err(error) = state::init(&handle) {
+                diagnostics::failure::native("startup", "state.initialize", &error);
+                use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+                handle
+                    .dialog()
+                    .message(format!(
+                        "Tunnelde could not start.\n\n{error}\n\nYour existing data was kept in place."
+                    ))
+                    .title("Tunnelde startup failed")
+                    .kind(MessageDialogKind::Error)
+                    .blocking_show();
+                return Err(error.into());
+            }
             #[cfg(all(feature = "debugger", debug_assertions))]
             debugger::start(&handle)?;
             platform::panel_windows::native::start(&handle);
@@ -159,11 +178,16 @@ pub fn run() {
                 use tauri::Manager;
                 let state = handle.state::<state::AppState>();
                 let settings = state.settings();
-                (settings.theme, settings.title_bar_style, state.locale())
+                (
+                    settings.theme,
+                    settings.title_bar_style,
+                    state.locale(),
+                )
             };
             window::apply_theme(&handle, &theme);
             window::apply_title_bar_style(&handle, &title_bar_style)?;
             tray::setup(&handle)?;
+            application_icon::apply(&handle);
             menu::apply(&handle, &locale)?;
             window::install_close_handler(&handle);
             window::configure_webview(&handle);
@@ -184,6 +208,13 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(platform::ipc_authority::guard(tauri::generate_handler![
+            vault::secure::commands::security_status,
+            vault::secure::commands::security_activity,
+            vault::secure::commands::security_open_settings,
+            vault::secure::commands::security_lock,
+            vault::secure::commands::security_command,
+            platform::panel_windows::settings_security::panel_window_security,
+            platform::panel_windows::settings_security::panel_window_backup,
             #[cfg(all(feature = "debugger", debug_assertions))]
             debugger::debugger_context,
             #[cfg(all(feature = "debugger", debug_assertions))]
@@ -209,6 +240,22 @@ pub fn run() {
             services::forwarding::start::commands::forwarding_start_cancel,
             services::forwarding::start::commands::forwarding_start_release_ui,
             window::main_window_ready,
+            platform::connection_clients::connection_client,
+            platform::connection_clients::connection_client_settings,
+            platform::connection_clients::connection_launch,
+            platform::rdp::rdp_connect,
+            platform::rdp::preflight::rdp_probe,
+            platform::rdp::rdp_disconnect,
+            platform::rdp::rdp_close,
+            platform::rdp::rdp_session,
+            platform::rdp::rdp_frame,
+            platform::rdp::input::rdp_input,
+            platform::rdp::certificate::rdp_trust_certificate,
+            platform::vnc::vnc_reserve,
+            platform::vnc::vnc_connect,
+            platform::vnc::vnc_read,
+            platform::vnc::vnc_write,
+            platform::vnc::vnc_close,
             platform::panel_windows::plugin_views::gateway::panel_window_plugin_view,
             plugins::chat_dialog::plugin_chat_connect_reply,
             plugins::chat_dialog::plugin_chat_dialog_reply,
@@ -223,6 +270,8 @@ pub fn run() {
             platform::panel_windows::native::panel_window_disconnect,
             platform::panel_windows::forwarding::panel_window_forwarding,
             platform::panel_windows::terminal::panel_window_terminal,
+            platform::panel_windows::rdp::panel_window_rdp,
+            platform::panel_windows::rdp::panel_window_rdp_frame,
             platform::panel_windows::file_pages::panel_window_files,
             platform::panel_windows::terminal::panel_window_terminal_attach,
             platform::panel_windows::native::panel_window_focus,
@@ -235,10 +284,14 @@ pub fn run() {
             mounts::plugin_mounts_action,
             plugins::shared_mounts::plugin_shared_mounts_action,
             ssh::files::durable::durable_transfer_list,
+            ssh::files::links::transfer_link_questions,
+            ssh::files::links::transfer_link_decide,
             ssh::files::remote_editor::editor_cleanup_list,
             ssh::files::remote_editor::editor_cleanup_retry,
             ssh::files::remote_editor::editor_save_cancel,
             ssh::files::durable::durable_transfer_clear,
+            ssh::files::durable::durable_transfer_remove_task,
+            ssh::files::durable::durable_transfer_set_cleanup_dismissed,
             ssh::files::durable::durable_transfer_pause,
             ssh::files::durable::durable_transfer_resume,
             ssh::files::bandwidth::transfer_set_speed_limit,
@@ -248,6 +301,17 @@ pub fn run() {
             plugins::forwarding::connection::forwarding_provider_accept_connection,
             plugins::forwarding::connection::forwarding_provider_disconnect,
             commands::forwarding::forwarding_list,
+            commands::forwarding::forwarding_hosts_list,
+            commands::forwarding::forwarding_hosts_snapshot,
+            commands::forwarding::forwarding_hosts_reorder,
+            commands::forwarding::forwarding_host_import,
+            commands::forwarding::forwarding_host_delete,
+            commands::forwarding::forwarding_host_move,
+            commands::forwarding::forwarding_host_favorite,
+            commands::forwarding::forwarding_host_group_create,
+            commands::forwarding::forwarding_host_group_update,
+            commands::forwarding::forwarding_host_group_delete,
+            commands::forwarding::forwarding_host_groups_reorder,
             commands::forwarding::forwarding_groups_list,
             commands::forwarding::forwarding_group_save,
             commands::forwarding::forwarding_group_remove,
@@ -312,6 +376,8 @@ pub fn run() {
             plugins::frontend::requests::plugin_frontend_prepare_call,
             plugins::frontend::requests::plugin_frontend_cancel_call,
             commands::app_info,
+            commands::plugin_application_icon,
+            commands::application_icon_get,
             storage::storage_status,
             storage::storage_restart_pending,
             storage::restart::storage_restart_plan,
@@ -335,6 +401,7 @@ pub fn run() {
             settings_profiles::settings_profile_delete,
             settings_profiles::settings_file_import,
             settings_profiles::settings_file_export,
+            settings_profiles::backup::settings_backup,
             commands::set_locale,
             commands::hosts_snapshot,
             commands::ssh_config_preview,
@@ -354,6 +421,7 @@ pub fn run() {
             commands::host_delete,
             commands::host_mark_used,
             commands::hosts_reorder,
+            commands::groups_reorder,
             commands::group_create,
             commands::group_update,
             commands::group_delete,
@@ -380,6 +448,8 @@ pub fn run() {
             commands::key_import,
             commands::key_pick,
             commands::ssh_probe,
+            commands::connection_review::ssh_batch_execute,
+            commands::connection_review::ssh_batch_stop,
             commands::connection_review::connection_review_prepare,
             commands::connection_review::connection_review_probe,
             commands::connection_review::connection_review_trust,
@@ -398,7 +468,9 @@ pub fn run() {
             commands::ssh_disconnect,
             commands::ssh_install_key,
             commands::ssh_sessions,
+            commands::ssh_suggestion_history,
             services::credentials::editor::host_editor_save,
+            services::credentials::desktop::desktop_host_profile,
             commands::credential_status,
             commands::sftp_list,
             commands::sftp_mkdir,
@@ -423,6 +495,9 @@ pub fn run() {
             commands::local_mkdir,
             commands::local_rename,
             commands::local_delete,
+            commands::files_history,
+            commands::files_forget,
+            commands::files_undo,
             commands::local_home,
             commands::transfer_cancel,
             commands::remote_stats,
@@ -467,7 +542,7 @@ pub fn run() {
             commands::known_hosts_list,
             commands::known_hosts_forget,
         ]))
-        .build(tauri::generate_context!())
+        .build(application_context())
         .expect("error while building Tunnelde")
         .run(|app, event| {
             if let tauri::RunEvent::ExitRequested {
@@ -485,6 +560,7 @@ pub fn run() {
                 window::show_main(app);
             }
             if matches!(event, tauri::RunEvent::Exit) {
+                platform::rdp::reset(app);
                 #[cfg(all(feature = "debugger", debug_assertions))]
                 debugger::stop(app);
                 automation::transport::stop(app);

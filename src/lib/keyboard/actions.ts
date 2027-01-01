@@ -1,18 +1,21 @@
-import { requestApplicationAction } from "@/lib/session/restart";
-import { useDialogs } from "@/store/dialogs";
-import { useNavigation } from "@/store/navigation";
-import { useFilePreview } from "@/store/filePreview";
-import { useSettings } from "@/store/settings";
+import { openHostEditor } from "@/store/workspace/hostEditor";
+import { openTour } from "@/features/tour/state";
+import { requestApplicationAction } from "@/lib/session/lifecycle/restart";
+import { useDialogs } from "@/store/ui/dialogs";
+import { useNavigation } from "@/store/workspace/navigation";
+import { useFilePreview } from "@/store/files/filePreview";
+import { useSettings } from "@/store/preferences/settings";
 import { useUpdates } from "@/store/updates";
 import { useWorkspace } from "@/store/workspace";
-import { closeTab } from "@/lib/session/tabActions";
+import { closeTab } from "@/lib/session/workspace/tabActions";
 import { DEFAULT_SETTINGS, MONO_FONT_SIZE_MAX, MONO_FONT_SIZE_MIN } from "@/lib/prefs/defaults";
 import { useQuickAccess } from "@/store/quickAccess";
 import { usePlugins } from "@/store/plugins";
-import { useTransferPanel } from "@/store/transferPanel";
+import { useTransferPanel } from "@/store/files/transferPanel";
 import { shortcutCommands } from "./registry";
-import { openPluginAction } from "@/lib/plugins/actions";
-import { formatEditorDocument } from "@/lib/plugins/formatting";
+import { tabNavigationCommands, tabNavigationTarget } from "./tabNavigation";
+import { openPluginAction } from "@/lib/plugins/runtime/actions";
+import { formatEditorDocument } from "@/lib/plugins/editor/formatting";
 import { useEditors, undoEditorEdit } from "@/store/editors";
 
 /** One action implementation for keyboard and command-palette invocation. */
@@ -40,7 +43,9 @@ export function runWorkbenchCommand(id: string, openPalette?: () => void): boole
     workspace.openPage("settings");
   } else if (id === "page.settings" || id === "page.welcome" || id === "page.about")
     workspace.openPage(id.slice(5) as "settings" | "welcome" | "about");
-  else if (id === "host.new") useDialogs.getState().openHost();
+  else if (id === "host.new") openHostEditor();
+  else if (id === "tour.open") openTour();
+  else if (id === "connection.methods") useDialogs.getState().openConnectionMethods();
   else if (id === "sidebar.toggle") useNavigation.getState().toggleSidebar();
   else if (id === "sidebar.knownHosts") useNavigation.getState().showSidebar("knownHosts");
   else if (id === "sidebar.forwarding") useNavigation.getState().showSidebar("forwarding");
@@ -85,22 +90,14 @@ export function runWorkbenchCommand(id: string, openPalette?: () => void): boole
   } else if (id === "tab.splitRight" || id === "tab.splitDown") {
     if (workspace.activeId)
       workspace.splitTab(workspace.activeId, id === "tab.splitDown" ? "column" : "row");
-  } else if (id === "tab.next" || id === "tab.previous") {
-    const pane = workspace.panes.find((item) => item.id === workspace.activePaneId);
-    const ids = (pane?.tabIds ?? []).filter((id) =>
-      workspace.tabs.some((tab) => tab.id === id && !tab.hidden),
-    );
-    const next =
-      (ids.indexOf(workspace.activeId ?? "") + (id === "tab.previous" ? -1 : 1) + ids.length) %
-      ids.length;
-    if (ids[next]) workspace.activate(ids[next]);
-  } else if (/^tab\.focus[1-9]$/.test(id)) {
+  } else if (tabNavigationCommands.includes(id)) {
     const pane = workspace.panes.find((item) => item.id === workspace.activePaneId);
     const visible = (pane?.tabIds ?? []).filter((tabId) =>
       workspace.tabs.some((tab) => tab.id === tabId && !tab.hidden),
     );
-    const target = visible[Number(id.slice(-1)) - 1];
-    if (target) workspace.activate(target);
+    const target = tabNavigationTarget(id, visible, workspace.activeId);
+    if (!target) return false;
+    if (target !== workspace.activeId) workspace.activate(target);
   } else return false;
   return true;
 }

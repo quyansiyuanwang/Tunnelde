@@ -12,17 +12,22 @@ import { PasswordInput } from "@/components/ui/form/PasswordInput";
 
 import { Dialog } from "@/components/ui/overlay/Dialog";
 
-import { hostTransferApi, indexHostPreview, useHostTransfer } from "@/lib/hosts/transfer";
+import {
+  hostTransferApi,
+  indexHostPreview,
+  useHostTransfer,
+  type HostImportPreview,
+} from "@/lib/hosts/transfer";
 
 import { presentError } from "@/lib/api/errors";
 
-import { useBackgroundGuard } from "@/lib/session/viewState";
+import { useBackgroundGuard } from "@/lib/session/workspace/viewState";
 
-import { useHosts } from "@/store/hosts";
+import { useHosts } from "@/store/hosts/hosts";
 
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 
 import "@/features/welcome/sshConfigImport.css";
 
@@ -41,10 +46,14 @@ export function updateSelection(current: Set<string>, ids: Iterable<string>, inc
 export function HostTransferDialogs() {
   const dialog = useHostTransfer((state) => state.dialog);
   if (!dialog) return null;
-  return dialog.kind === "import" ? <ImportHosts /> : <ExportHosts ids={dialog.ids} />;
+  return dialog.kind === "import" ? (
+    <ImportHosts backup={dialog.backup} />
+  ) : (
+    <ExportHosts ids={dialog.ids} />
+  );
 }
 
-function ImportHosts() {
+function ImportHosts({ backup }: { backup?: HostImportPreview }) {
   const { t } = useTranslation();
   const [index, setIndex] = useState<ReturnType<typeof indexHostPreview> | null>(null);
   const preview = index?.preview;
@@ -78,7 +87,7 @@ function ImportHosts() {
   useEffect(() => {
     let active = true;
     // StrictMode replays the effect; subscribe again, but open only one native picker.
-    picker.current ??= hostTransferApi.pick();
+    picker.current ??= backup ? Promise.resolve(backup) : hostTransferApi.pick();
     void picker.current
       .then((result) => {
         if (!active) return;
@@ -104,7 +113,7 @@ function ImportHosts() {
     return () => {
       active = false;
     };
-  }, [close, pickAttempt]);
+  }, [backup, close, pickAttempt]);
   const chooseFile = () => {
     setBusy(true);
     setError(null);

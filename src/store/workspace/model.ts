@@ -1,26 +1,45 @@
 import type { FloatingRect } from "@/lib/layout/floatingPanel";
-import type { Host, SshSession, TabKind, TabRecord, FsSource } from "@/lib/api/types";
+import type { Host, HostProtocol, SshSession, TabKind, TabRecord, FsSource } from "@/lib/api/types";
 import type { FileViewPreferences } from "@/lib/files/view";
 import type { SplitDirection, PanelLayoutNode } from "@/lib/layout/types";
 import type { EditorDraft } from "@/lib/editor/recovery/contracts";
-import type { SidebarView } from "@/store/navigation";
-import type { LayoutSize } from "@/lib/session/sidebarDock";
+import type { SidebarView } from "@/store/workspace/navigation";
+import type { LayoutSize } from "@/lib/session/workspace/sidebarDock";
+import type { RdpConnectionTarget } from "@/lib/api/rdp";
+import type { VncTarget } from "@/lib/api/vnc";
 
 export interface WorkspaceTab {
   id: string;
   kind: TabKind;
   title: string;
+  /** Local to this open terminal tab. Never serialized or used as session identity. */
+  terminalAlias?: string;
   hostId: string | null;
   pinned: boolean;
   /** One replaceable navigation preview per pane; independent of pinned tabs. */
   preview?: boolean;
   /** Collapsed docked sidebars remain in their original group and layout. */
   hidden?: boolean;
+  /** Main-only editor seed and lifecycle flags. Form inputs stay in the mounted page. */
+  hostEdit?: {
+    initial: Host | null;
+    protocol?: HostProtocol;
+    groupId?: string | null;
+    section?: "rdp" | "route";
+    scope?: "main" | "forwarding";
+    restorePreview: boolean;
+    dirty: boolean;
+    saving: boolean;
+  };
   filePane?: FilePaneOptions;
   /** Live remote target of a file view; recomputed when its sources change. */
   fileSessionId?: string | null;
   /** All live file-pane sources; private, not part of frozen workspace v1. */
   fileSessionIds?: string[];
+  /** Endpoint metadata only. Passwords are never stored in workspace records. */
+  rdp?: RdpConnectionTarget;
+  vnc?: VncTarget;
+  forwardingHostId?: string;
 }
 
 export interface FilePaneOptions {
@@ -66,6 +85,9 @@ export const SUPPORTED_KINDS: TabKind[] = [
   "updates",
   "knownHosts",
   "sidebar",
+  "rdp",
+  "vnc",
+  "forwardingHost",
 ];
 
 export const FIRST_PANE = "pane-1";
@@ -88,12 +110,16 @@ export interface WorkspaceStore {
   returnSidebar: (view: SidebarView) => void;
   forgetSidebar: (view: SidebarView) => void;
   openHost: (host: Host, options?: OpenTabOptions) => void;
-  openTerminal: (session: SshSession) => void;
+  openForwardingHost: (host: Host) => void;
+  openTerminal: (session: SshSession, options?: { replaceHostPreview?: boolean }) => void;
+  openRemoteDesktop: (target: RdpConnectionTarget, fromHostId?: string) => void;
+  openVncDesktop: (target: VncTarget, fromHostId?: string) => void;
   openSftp: (session: SshSession) => void;
   openFilePane: (options: FilePaneOptions, title: string) => string;
   retainFilePane: (tabId: string, options: FilePaneOptions, title: string) => void;
   setFileSession: (tabId: string, sessionId: string | null, sessionIds?: string[]) => void;
   openEditor: (session: SshSession, path: string) => void;
+  openSettingsEditor: () => void;
   openLocalEditor: (path: string) => void;
   restoreEditorDraft: (draft: EditorDraft) => void;
   openHistory: (session: SshSession) => void;
@@ -139,6 +165,7 @@ export interface WorkspaceStore {
   removeHost: (hostId: string) => void;
   renameHost: (hostId: string, title: string) => void;
   renameTab: (tabId: string, title: string) => void;
+  setTerminalAlias: (tabId: string, alias: string) => void;
   ensureWelcome: () => void;
 }
 

@@ -1,15 +1,24 @@
 import { Input } from "@/components/ui/form/Field";
 import type { FileEntry } from "@/lib/api/types";
-import { currentDragSource, hasDragPayload, readDragPayload, sameSource } from "@/lib/files/dnd";
+import {
+  currentDragSource,
+  hasDragPayload,
+  readDragPayload,
+  sameSource,
+  sourceKey,
+} from "@/lib/files/dnd";
+import { DirectoryTree } from "./DirectoryTree";
 import { visibleFiles, type FileColumn } from "@/lib/files/view";
 import { isTextTarget } from "@/lib/keyboard/registry";
-import { fileHighlightSource } from "@/lib/plugins/fileHighlights";
+import { fileHighlightSource } from "@/lib/plugins/files/fileHighlights";
 import { cn } from "@/lib/text/format";
 import { ChevronRight, File as FileIcon, Folder } from "lucide-react";
+import { useMemo } from "react";
 import { FileTypeSelect } from "../components/FileTypeSelect";
-import { columnLayout, type PaneId } from "./model";
+import { columnLayout, SFTP_GROUP_HEIGHT, SFTP_ROW_HEIGHT, type PaneId } from "./model";
 import { SftpPaneToolbar } from "./SftpPaneToolbar";
 import { SftpRow } from "./SftpRow";
+import { VirtualList } from "./virtualList";
 import type { useSftpPageModel } from "./useSftpPageModel";
 import type { useSftpPageMutations } from "./useSftpPageMutations";
 import type { useSftpPageSelection } from "./useSftpPageSelection";
@@ -54,8 +63,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
   const source = model.source;
   const view = model.view;
   const fileView = renderedEntries[id];
-  const entries = fileView.entries;
-  const positions = new Map(entries.map((entry, index) => [entry.path, index]));
+  const { entries, positions, selectedSet, selected, primary, primaryIndex } = fileView;
   const groupLabel = (key: string) => {
     if (view.filesGroupBy === "type")
       return key === "folders"
@@ -80,17 +88,12 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
   };
   const renaming = state.renaming;
   const creating = state.creating;
-  const selectedSet = new Set(state.selectedPaths);
   const highlightSource = fileHighlightSource(source);
-  const selectedCount = entries.filter((entry) => selectedSet.has(entry.path)).length;
+  const selectedCount = selected.length;
   const cutSet =
     clip?.action === "cut" && sameSource(clip.source, source)
       ? new Set(clip.items.map((item) => item.path))
       : new Set<string>();
-  const primary =
-    entries.find(
-      (item) => item.path === (state.cursor ?? state.selectedPaths[state.selectedPaths.length - 1]),
-    ) ?? null;
 
   const rowContext = {
     columnView,
@@ -117,30 +120,66 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
       key={entry.path}
     />
   );
+  const columnRows = useMemo(
+    () =>
+      state.ancestors.map((listing) =>
+        visibleFiles(listing.entries, view, collator).map((entry) => ({
+          key: `entry:${entry.path}`,
+          entry,
+        })),
+      ),
+    [collator, state.ancestors, view],
+  );
+  const rows = useMemo(
+    () =>
+      fileView.groups.flatMap((group) => [
+        ...(view.filesGroupBy && view.filesGroupBy !== "none"
+          ? [{ key: `group:${group.key}`, kind: "group" as const, group }]
+          : []),
+        ...(group.collapsed
+          ? []
+          : group.entries.map((entry) => ({
+              key: `entry:${entry.path}`,
+              kind: "entry" as const,
+              entry,
+            }))),
+      ]),
+    [fileView.groups, view.filesGroupBy],
+  );
+  const renamingKey = renaming ? `entry:${renaming.path}` : null;
+  const renderVirtualRow = (row: (typeof rows)[number], index: number, ancestorIndex?: number) =>
+    row.kind === "entry" ? (
+      renderRow(row.entry, positions.get(row.entry.path) ?? index, ancestorIndex)
+    ) : (
+      <button
+        type="button"
+        className="sftp-group"
+        aria-expanded={!row.group.collapsed}
+        onKeyDown={(event) => event.stopPropagation()}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+        onClick={() =>
+          updateView(
+            id,
+            {},
+            {
+              collapsedGroups: row.group.collapsed
+                ? state.collapsedGroups.filter((key) => key !== row.group.key)
+                : [...state.collapsedGroups, row.group.key],
+            },
+          )
+        }
+      >
+        <ChevronRight size={12} className={!row.group.collapsed ? "is-expanded" : undefined} />
+        <span>{groupLabel(row.group.key)}</span>
+        <span className="sftp-group__count">{row.group.entries.length}</span>
+      </button>
+    );
 
-  return (
-    <section
-      key={id}
-      className={cn("sftp-pane", active === id && "is-active")}
-      data-pane={id}
-      style={
-        {
-          "--sftp-columns": grid,
-          "--sftp-min-width": minimum,
-          "--sftp-icon-column": columnIndex("name"),
-          "--sftp-name-column": columnIndex("name") + 1,
-          "--sftp-type-column": columnIndex("type") || "auto",
-          "--sftp-size-column": columnIndex("size") || "auto",
-          "--sftp-modified-column": columnIndex("modified") || "auto",
-        } as React.CSSProperties
-      }
-      data-hide-type={!columns.includes("type") || undefined}
-      data-hide-size={!columns.includes("size") || undefined}
-      data-hide-modified={!columns.includes("modified") || undefined}
-      onMouseDown={() => setActive(id)}
-      onFocusCapture={() => setActive(id)}
-    >
-      <SftpPaneToolbar id={id} model={pageModel} selection={selection} mutations={mutations} />
+  function renderBrowser() {
+    return (
       <FileBrowserSurface
         paneId={`${instanceId}:${id}`}
         tabId={tabId}
@@ -264,9 +303,13 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                         selectByText(id, text, at);
                       }}
                     />
-                    {visibleFiles(listing.entries, view, collator).map((entry, index) =>
-                      renderRow(entry, index, columnIndex),
-                    )}
+                    <VirtualList
+                      rows={columnRows[columnIndex] ?? []}
+                      rowHeight={SFTP_ROW_HEIGHT}
+                      renderRow={(row) =>
+                        renderRow(row.entry, positions.get(row.entry.path) ?? 0, columnIndex)
+                      }
+                    />
                   </div>
                 </div>
               ))
@@ -308,9 +351,7 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
               aria-busy={state.busy}
               aria-label={t("sftp.title")}
               aria-activedescendant={
-                primary
-                  ? `${instanceId}-${id}-row-${entries.findIndex((item) => item.path === primary.path)}`
-                  : undefined
+                primary ? `${instanceId}-${id}-row-${primaryIndex}` : undefined
               }
               onKeyDown={(event) => onKeyDown(event, id)}
               onFocus={(event) => {
@@ -405,47 +446,60 @@ export function SftpPane({ id, model: pageModel, selection, mutations }: SftpPan
                 </div>
               ) : null}
 
-              {fileView.groups.map((group) => (
-                <div key={group.key} role="presentation">
-                  {view.filesGroupBy && view.filesGroupBy !== "none" ? (
-                    <button
-                      type="button"
-                      className="sftp-group"
-                      aria-expanded={!group.collapsed}
-                      onKeyDown={(event) => event.stopPropagation()}
-                      onContextMenu={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                      }}
-                      onClick={() =>
-                        updateView(
-                          id,
-                          {},
-                          {
-                            collapsedGroups: group.collapsed
-                              ? state.collapsedGroups.filter((key) => key !== group.key)
-                              : [...state.collapsedGroups, group.key],
-                          },
-                        )
-                      }
-                    >
-                      <ChevronRight
-                        size={12}
-                        className={!group.collapsed ? "is-expanded" : undefined}
-                      />
-                      <span>{groupLabel(group.key)}</span>
-                      <span className="sftp-group__count">{group.entries.length}</span>
-                    </button>
-                  ) : null}
-                  {!group.collapsed
-                    ? group.entries.map((entry) => renderRow(entry, positions.get(entry.path)!))
-                    : null}
-                </div>
-              ))}
+              <VirtualList
+                rows={rows}
+                pinnedKeys={renamingKey ? [renamingKey] : undefined}
+                rowHeight={SFTP_ROW_HEIGHT}
+                renderRow={(row, index) => renderVirtualRow(row, index)}
+              />
             </div>
           </div>
         </div>
       </FileBrowserSurface>
+    );
+  }
+
+  return (
+    <section
+      key={id}
+      className={cn("sftp-pane", active === id && "is-active")}
+      data-pane={id}
+      style={
+        {
+          "--sftp-columns": grid,
+          "--sftp-group-height": `${SFTP_GROUP_HEIGHT}px`,
+          "--sftp-min-width": minimum,
+          "--sftp-row-height": `${SFTP_ROW_HEIGHT}px`,
+          "--sftp-icon-column": columnIndex("name"),
+          "--sftp-name-column": columnIndex("name") + 1,
+          "--sftp-type-column": columnIndex("type") || "auto",
+          "--sftp-size-column": columnIndex("size") || "auto",
+          "--sftp-modified-column": columnIndex("modified") || "auto",
+        } as React.CSSProperties
+      }
+      data-hide-type={!columns.includes("type") || undefined}
+      data-hide-size={!columns.includes("size") || undefined}
+      data-hide-modified={!columns.includes("modified") || undefined}
+      onMouseDown={() => setActive(id)}
+      onFocusCapture={() => setActive(id)}
+    >
+      <SftpPaneToolbar id={id} model={pageModel} selection={selection} mutations={mutations} />
+      <div className="sftp-pane__content">
+        {view.filesTreeOpen && state.listing?.path ? (
+          <DirectoryTree
+            key={sourceKey(source)}
+            id={id}
+            pane={model}
+            listing={state.listing}
+            collator={collator}
+            readBranch={pageModel.readBranch}
+            patch={patch}
+            navigate={(path) => navigate(id, path)}
+            exit={() => bodiesRef.current[id]?.focus({ preventScroll: true })}
+          />
+        ) : null}
+        <div className="sftp-pane__listing">{renderBrowser()}</div>
+      </div>
       <footer className="sftp-pane__foot">
         <span className="sftp-pane__status" role="status" aria-live="polite" aria-atomic="true">
           {state.busy

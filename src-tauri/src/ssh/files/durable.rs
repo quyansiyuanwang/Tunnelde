@@ -2,6 +2,15 @@ use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
+mod management;
+#[tauri::command]
+pub async fn durable_transfer_remove_task(
+    app: AppHandle,
+    id: String,
+    permanent: bool,
+) -> AppResult<()> {
+    management::remove_task(app, id, permanent).await
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,6 +69,9 @@ pub struct DurableTransfer {
     #[serde(default)]
     pub speed_limit_kib: u32,
     pub status: String,
+    /// Presentation only. A dismissed cleanup still owns all recovery evidence.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cleanup_dismissed: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub phase: Option<String>,
     pub error: Option<String>,
@@ -67,6 +79,8 @@ pub struct DurableTransfer {
     pub backup_recovery: Option<BackupRecovery>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub artifact_recovery: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skipped_links: Vec<String>,
     pub updated_at: i64,
 }
 
@@ -116,6 +130,11 @@ fn write_row(conn: &rusqlite::Connection, row: &DurableTransfer) -> AppResult<()
         ],
     )?;
     Ok(())
+}
+
+fn write_resume_row(conn: &rusqlite::Connection, row: &DurableTransfer) -> AppResult<()> {
+    management::require_visible(conn, &row.id)?;
+    write_row(conn, row)
 }
 
 fn write_move_intent(conn: &rusqlite::Connection, row: &DurableTransfer) -> AppResult<()> {
@@ -216,6 +235,14 @@ impl Journal {
             .with(|conn| write_row(conn, &row))
     }
 
+    /// Call after registering the worker: retirement either precedes this DB
+    /// admission and rejects it, or observes that worker and cancels it.
+    pub(in crate::ssh::files) fn resume(app: &AppHandle, row: &DurableTransfer) -> AppResult<()> {
+        app.state::<AppState>()
+            .db
+            .with(|conn| write_resume_row(conn, row))
+    }
+
     pub(super) fn commit_move_intent(app: &AppHandle, row: DurableTransfer) -> AppResult<()> {
         app.state::<AppState>()
             .db
@@ -246,23 +273,14 @@ impl Journal {
         })
     }
     pub fn get(app: &AppHandle, id: &str) -> AppResult<DurableTransfer> {
-        app.state::<AppState>().db.with(|conn| {
-            super::artifacts::retained::restore_task(conn, id)?;
-            use rusqlite::OptionalExtension;
-            let raw: Option<String> = conn
-                .query_row(
-                    "SELECT value FROM settings WHERE key=?1",
-                    [format!("transfer:{id}")],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            let raw = raw.ok_or_else(|| AppError::NotFound("sftp.transferNotFound".into()))?;
-            Ok(serde_json::from_str(&raw)?)
-        })
+        app.state::<AppState>().db.with(|conn| read_row(conn, id))
     }
     pub fn remove(app: &AppHandle, id: &str) -> AppResult<()> {
         app.state::<AppState>().db.with(|conn| {
             super::artifacts::retained::protect_remove(conn, id)?;
+            super::links::protect(conn, id)?;
+            super::links::remove(conn, id)?;
+            conn.execute("DELETE FROM settings WHERE instr(key,?1)=1", [format!("transfer-link-publish:{id}:")])?;
             conn.execute(
                 "DELETE FROM settings WHERE key=?1 OR instr(key,?2)=1 OR instr(key,?3)=1 OR instr(key,?4)=1 OR instr(key,?5)=1 OR instr(key,?6)=1 OR instr(key,?7)=1",
                 rusqlite::params![
@@ -301,8 +319,89 @@ impl Journal {
     }
 }
 
+fn read_row(conn: &rusqlite::Connection, id: &str) -> AppResult<DurableTransfer> {
+    use rusqlite::OptionalExtension;
+    super::artifacts::retained::restore_task(conn, id)?;
+    let raw: String = conn
+        .query_row(
+            "SELECT value FROM settings WHERE key=?1",
+            [format!("transfer:{id}")],
+            |r| r.get(0),
+        )
+        .optional()?
+        .ok_or_else(|| AppError::NotFound("sftp.transferNotFound".into()))?;
+    Ok(serde_json::from_str(&raw)?)
+}
+
+fn set_cleanup_dismissed(
+    conn: &rusqlite::Connection,
+    registry: &super::TransferState,
+    id: &str,
+    dismissed: bool,
+) -> AppResult<()> {
+    if registry.active.contains_key(id) {
+        return Err(AppError::validation("sftp.transferBusy"));
+    }
+    let mut row = read_row(conn, id)?;
+    let restoring = !dismissed && management::can_restore(conn, id)?;
+    if row.id != id {
+        return Err(AppError::NotFound("sftp.transferNotFound".into()));
+    }
+    if restoring {
+        // Cleanup may already have settled while its removed row was retained.
+        // Preserve the recovery workflow when the user restores that row.
+        row.status = "cleanupPending".into();
+        row.cleanup_dismissed = false;
+        write_row(conn, &row)?;
+        management::restore(conn, id)?;
+        return Ok(());
+    }
+    if row.retire_plugin_runtime(false) {
+        row.cleanup_dismissed = dismissed;
+        return write_row(conn, &row);
+    }
+    if row.status != "cleanupPending" {
+        return Err(AppError::validation(
+            "plugin.backgroundTasks.actionUnavailable",
+        ));
+    }
+    // Edit only the projection flag, preserving checkpoints and any fields
+    // owned by a newer client without changing the last transfer timestamp.
+    conn.execute(
+        "UPDATE settings SET value=json_set(value,'$.cleanupDismissed',json(?1)) WHERE key=?2",
+        rusqlite::params![dismissed.to_string(), format!("transfer:{id}")],
+    )?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn durable_transfer_set_cleanup_dismissed(
+    app: AppHandle,
+    id: String,
+    dismissed: bool,
+) -> AppResult<()> {
+    let state = app.state::<AppState>();
+    {
+        // Match reconnect's registry -> journal lock order. A visibility change
+        // must never claim cleanup or try to seal an unconfirmed remote operation.
+        let registry = state
+            .transfers
+            .inner
+            .lock()
+            .map_err(|_| AppError::internal("sftp.transferRegistry"))?;
+        state
+            .db
+            .with(|conn| set_cleanup_dismissed(conn, &registry, &id, dismissed))?;
+    }
+    let _ = app.emit("sftp://changed", ());
+    Ok(())
+}
+
 /// Caller keeps the transfer reserved until cleanup and journal changes finish.
 pub(super) async fn cleanup_artifacts(app: &AppHandle, row: &DurableTransfer) -> AppResult<()> {
+    app.state::<AppState>()
+        .db
+        .with(|conn| super::links::protect(conn, &row.id))?;
     let observation = app.state::<AppState>().transfers.begin_cleanup(&row.id)?;
     if row.retained_creation {
         return super::artifacts::retained::cleanup(app, row, &observation).await;
@@ -367,6 +466,7 @@ pub async fn durable_transfer_list(app: AppHandle) -> AppResult<Vec<DurableTrans
     }
     let mut rows = Journal::list(&app)?;
     for row in &mut rows {
+        row.skipped_links = super::links::skipped(&app, &row.id)?;
         let active = app.state::<AppState>().transfers.is_active(&row.id);
         row.retire_plugin_runtime(active);
         if row.status == "running" && !active {
@@ -382,6 +482,9 @@ pub async fn durable_transfer_list(app: AppHandle) -> AppResult<Vec<DurableTrans
             .and_then(|state| state.active.get(&row.id).and_then(|task| task.event.phase))
             .map(str::to_owned);
     }
+    app.state::<AppState>()
+        .db
+        .with(|conn| management::project(conn, &mut rows))?;
     Ok(rows)
 }
 
@@ -424,8 +527,7 @@ pub async fn durable_transfer_clear(
             {
                 return Err(AppError::validation("editor.remoteOutcomeUnknown"));
             }
-            Journal::remove(&app, &id)?;
-            return Ok(None);
+            return management::finish_cleanup(&app, &id);
         }
         // Persist intent before touching the socket: restart/reconnect must not
         // turn a discarded job into a resumable one or lose its owned artifacts.
@@ -438,10 +540,7 @@ pub async fn durable_transfer_clear(
         )
         .await;
         match result {
-            Ok(Ok(())) => {
-                Journal::remove(&app, &id)?;
-                Ok(None)
-            }
+            Ok(Ok(())) => management::finish_cleanup(&app, &id),
             failed => {
                 record_cleanup_failure(&mut row, failed.ok().and_then(Result::err));
                 row.updated_at = crate::models::now_ms();
@@ -463,6 +562,9 @@ pub fn durable_transfer_pause(app: AppHandle, id: String) -> AppResult<()> {
 }
 #[tauri::command]
 pub async fn durable_transfer_resume(app: AppHandle, id: String) -> AppResult<()> {
+    app.state::<AppState>()
+        .db
+        .with(|conn| management::require_visible(conn, &id))?;
     super::transfer_ownership::terminal::reconcile(&app).await?;
     let row = Journal::get(&app, &id)?;
     row.require_user_control()?;

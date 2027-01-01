@@ -1,7 +1,7 @@
 import type { Group, Host, Settings } from "@/lib/api/types";
 import type { DisplayHostColumn } from "@/lib/hosts/columns";
-import type { OwnedHostDecoration } from "@/lib/plugins/hostList";
-import type { PluginContextCommand } from "@/lib/plugins/contextCommand";
+import type { OwnedHostDecoration } from "@/lib/plugins/hosts/hostList";
+import type { PluginContextCommand } from "@/lib/plugins/services/contextCommand";
 import type { HostPanelTarget } from "./protocol";
 
 export interface HostPanelData {
@@ -31,9 +31,13 @@ export function projectHost(host: Host): Host {
     groupId: host.groupId,
     host: host.host,
     port: host.port,
+    protocol: host.protocol ?? "ssh",
     username: host.username,
     authMethod: host.authMethod,
     keyPath: host.keyPath,
+    serialDevice: host.serialDevice ?? null,
+    baudRate: host.baudRate ?? null,
+    serialOptions: host.serialOptions ?? null,
     favorite: host.favorite,
     color: host.color,
     tags: [...host.tags],

@@ -3,6 +3,7 @@ import type { MonoFont, Settings, SshSession } from "@/lib/api/types";
 import type { api, events } from "@/lib/api/ipc";
 import type { TerminalCheckpoint, TerminalParticipant } from "./terminalCheckpoint";
 import type { TerminalBridge } from "@/lib/extensions/terminal/bridge";
+import type { localSuggestionHistory } from "./terminalSuggestionHistory";
 
 /** Explicit terminal-only projection. Never hydrate the writable main settings
  * store in a satellite or send proxy profiles, grants or saved credentials. */
@@ -22,6 +23,7 @@ export const terminalPreferenceKeys = [
   "terminalScrollSensitivity",
   "terminalSmoothScrolling",
   "terminalScrollOnInput",
+  "terminalCommandSuggestions",
   "terminalRenderer",
   "terminalApplicationClipboard",
   "terminalCopyOnSelect",
@@ -45,6 +47,7 @@ export interface TerminalViewServices {
   closed?: boolean;
   staged?: boolean;
   isolatedShortcuts?: boolean;
+  runTabCommand?(id: string): boolean;
   session: SshSession | null;
   disconnecting: boolean;
   settings: TerminalSettingsSource;
@@ -58,6 +61,7 @@ export interface TerminalViewServices {
     | "clipboardReadText"
     | "clipboardWriteText"
   >;
+  suggestionHistory: typeof localSuggestionHistory;
   events: Pick<typeof events, "onSshData" | "onSshClosed">;
   disconnect(sessionId: string): Promise<unknown>;
   openSftp(session: SshSession): void;

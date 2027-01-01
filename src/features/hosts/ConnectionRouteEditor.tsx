@@ -1,18 +1,20 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Field } from "@/components/ui/form/Field";
 import { Select } from "@/components/ui/form/Select";
 import type { ConnectionRoute } from "@/lib/api/network";
-import { useHosts } from "@/store/hosts";
-import { useSettings } from "@/store/settings";
+import { useHosts } from "@/store/hosts/hosts";
+import { useSettings } from "@/store/preferences/settings";
 
 export function ConnectionRouteEditor({
   hostId,
+  expanded,
   value,
   onChange,
 }: {
+  expanded?: boolean;
   hostId?: string;
   value: ConnectionRoute;
   onChange: (route: ConnectionRoute) => void;
@@ -21,6 +23,14 @@ export function ConnectionRouteEditor({
   const hosts = useHosts((s) => s.hosts);
   const profiles = useSettings((s) => s.settings.network?.profiles ?? []);
   const [adding, setAdding] = useState("");
+  const details = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    if (expanded && details.current) {
+      details.current.open = true;
+      details.current.querySelector("summary")?.focus({ preventScroll: true });
+      details.current.scrollIntoView?.({ block: "start" });
+    }
+  }, [expanded]);
   const move = (index: number, direction: number) => {
     const jumpHosts = [...value.jumpHosts];
     [jumpHosts[index], jumpHosts[index + direction]] = [
@@ -30,8 +40,8 @@ export function ConnectionRouteEditor({
     onChange({ ...value, jumpHosts });
   };
   return (
-    <details className="connection-route">
-      <summary>
+    <details ref={details} className="host-form__advanced">
+      <summary data-tour="route">
         {t("network.route")}
         {value.jumpHosts.length ? ` · ${value.jumpHosts.length}` : ""}
       </summary>
@@ -91,7 +101,12 @@ export function ConnectionRouteEditor({
                 options={[
                   { value: "", label: t("network.chooseHost") },
                   ...hosts
-                    .filter((h) => h.id !== hostId && !value.jumpHosts.includes(h.id))
+                    .filter(
+                      (h) =>
+                        (h.protocol ?? "ssh") === "ssh" &&
+                        h.id !== hostId &&
+                        !value.jumpHosts.includes(h.id),
+                    )
                     .map((h) => ({
                       value: h.id,
                       label: `${h.name} · ${h.username}@${h.host}:${h.port}`,

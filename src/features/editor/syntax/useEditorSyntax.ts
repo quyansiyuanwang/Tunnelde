@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isTauri } from "@/lib/api/ipc";
-import { hasPluginGrant, usePluginSecurity } from "@/store/pluginSecurity";
+import { hasPluginGrant, usePluginSecurity } from "@/store/plugins/pluginSecurity";
 import { usePlugins } from "@/store/plugins";
 import {
   editorSyntaxMatches,
@@ -8,9 +7,10 @@ import {
   syntaxScalarBoundary,
   type SyntaxProvider,
   type SyntaxToken,
-} from "@/lib/plugins/syntax";
-import { runSyntaxHighlighting } from "@/lib/plugins/syntaxRunner";
-import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/syntaxProtocol";
+} from "@/lib/plugins/editor/syntax";
+import { runSyntaxHighlighting, selectSyntaxProvider } from "@/lib/plugins/editor/syntaxRunner";
+import { SYNTAX_WINDOW_MAX_UTF16 } from "@/lib/plugins/editor/syntaxProtocol";
+import { useSyntaxRecovery } from "@/lib/plugins/editor/useSyntaxRecovery";
 
 const DEBOUNCE_MS = 220;
 
@@ -82,24 +82,11 @@ export function useEditorSyntax({
   const path = document?.path ?? "";
   const name = document?.name ?? "";
   const dirty = document?.dirty ?? false;
-  const providers = useMemo(() => (path ? syntaxProviders(path, plugins) : []), [path, plugins]);
   const stoppingIds = usePlugins((state) => state.stoppingIds);
-  const provider = useMemo(() => {
-    for (const candidate of providers) {
-      const info = plugins.find((item) => item.id === candidate.id);
-      const command = info?.commands.find((item) => item.id === candidate.command);
-      if (
-        info?.status === "running" &&
-        !stoppingIds.includes(info.id) &&
-        info.permissions.includes("editor.read") &&
-        command?.editor?.syntax &&
-        command.editor.format !== true &&
-        (!isTauri() || (!security.restricted && hasPluginGrant(security, info)))
-      )
-        return candidate;
-    }
-    return null;
-  }, [plugins, providers, security, stoppingIds]);
+  const provider = useMemo(
+    () => selectSyntaxProvider(path, plugins, stoppingIds, security),
+    [path, plugins, stoppingIds, security],
+  );
   const providerKey = provider
     ? `${provider.id}:${provider.command}:${provider.extensions.join(",")}`
     : "";
@@ -114,8 +101,7 @@ export function useEditorSyntax({
     ? `${plugin.status}:${plugin.fingerprint ?? ""}:${plugin.runtimeId ?? ""}:${plugin.permissions.join(",")}:${stopping}`
     : "";
   const authorized =
-    !provider ||
-    (!security.restricted && !!plugin && (isTauri() ? hasPluginGrant(security, plugin) : true));
+    !provider || (!security.restricted && !!plugin && hasPluginGrant(security, plugin));
   const sourceLength = content.length;
   const requestedOffset = requestedRange?.offset ?? null;
   const requestedLength = requestedRange?.length ?? null;
@@ -152,6 +138,8 @@ export function useEditorSyntax({
   const requestable = !windowed || requestRange !== null;
   const [rendered, setRendered] = useState<RenderedTokens | null>(null);
   const sequence = useRef(0);
+  const lastDemand = useRef("");
+  const recovery = useSyntaxRecovery(enabled && !composing);
 
   useEffect(() => {
     const valid =
@@ -160,12 +148,13 @@ export function useEditorSyntax({
       enabled &&
       !composing &&
       !!provider &&
-      plugin?.status === "running" &&
+      !!plugin &&
       !stopping &&
       compatible &&
       authorized &&
       requestable;
     if (!valid) {
+      lastDemand.current = "";
       sequence.current += 1;
       return;
     }
@@ -181,6 +170,24 @@ export function useEditorSyntax({
     };
     const controller = new AbortController();
     const debounce = window.setTimeout(() => {
+      // Retirement alone must not create an activation loop. A user returning
+      // to the window can retry the same document through the normal grants.
+      const demand = JSON.stringify([
+        documentId,
+        version,
+        path,
+        providerKey,
+        rangeKey,
+        plugin.fingerprint,
+        plugin.version,
+        recovery,
+      ]);
+      if (plugin.status !== "running") {
+        if (lastDemand.current !== demand)
+          void usePlugins.getState().startForContribution(provider.id);
+        return;
+      }
+      lastDemand.current = demand;
       void runSyntaxHighlighting(
         { provider, document: snapshot, window: requestRange },
         controller.signal,
@@ -211,7 +218,7 @@ export function useEditorSyntax({
     enabled,
     name,
     path,
-    plugin?.status,
+    plugin,
     sourceBytes,
     provider,
     providerKey,
@@ -219,6 +226,7 @@ export function useEditorSyntax({
     requestable,
     requestRange,
     runtime,
+    recovery,
     stopping,
     tabId,
     version,

@@ -1,17 +1,7 @@
 import { HostPanelScope, useHostPanel } from "@/features/hosts/panel/context";
-import { usePanelViewState } from "@/lib/panels/viewState";
-import {
-  ChevronRight,
-  FileInput,
-  FileOutput,
-  FolderClosed,
-  FolderPlus,
-  Pencil,
-  Plus,
-  Server,
-  Trash2,
-} from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { usePanelViewState } from "@/lib/panels/state/viewState";
+import { FileInput, FileOutput, LayoutDashboard, FolderPlus, Plus, Server } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { HostSearch } from "@/components/layout/hosts/HostSearch";
@@ -19,7 +9,7 @@ import { PanelHeader } from "@/components/layout/panels/WorkbenchPanel";
 import { EmptyState } from "@/components/ui/display/Misc";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { Menu } from "@/components/ui/overlay/Menu";
-import type { Group, Host } from "@/lib/api/types";
+import type { Host } from "@/lib/api/types";
 import {
   builtinHostColumns,
   hostTableLayout,
@@ -29,108 +19,12 @@ import {
 import { matchesHostQuery, parseHostQuery } from "@/lib/hosts/query";
 import { buildHostTree, type HostGroupNode } from "@/lib/hosts/tree";
 import { cn } from "@/lib/text/format";
-import { useContextMenu } from "@/store/contextMenu";
 import { HOST_MIME, HostRow, type HostRowClick } from "./HostRow";
+import { useHostTreeFilter } from "./useHostTreeFilter";
+import { GroupRow } from "./HostGroupRow";
 import { HostListViewMenu, HostTableHeader } from "./HostTable";
 
-interface GroupRowProps {
-  group: Group;
-  count: number;
-  depth?: number;
-  collapsed: boolean;
-  onToggle: () => void;
-  onNewHost: () => void;
-  onRename: () => void;
-  onDelete: () => void;
-  canReorder: boolean;
-  onDropHost: (id: string) => void;
-  readOnly?: boolean;
-}
-
-function GroupRow({
-  group,
-  count,
-  depth = 0,
-  collapsed,
-  onToggle,
-  onNewHost,
-  onRename,
-  onDelete,
-  canReorder,
-  onDropHost,
-  readOnly = false,
-}: GroupRowProps) {
-  const { t } = useTranslation();
-  const openMenu = useContextMenu((state) => state.open);
-  const actions = [
-    { label: t("menu.newHost"), icon: <Plus size={13} />, onSelect: onNewHost },
-    {
-      label: t("menu.rename"),
-      separatorBefore: true,
-      icon: <Pencil size={13} />,
-      onSelect: onRename,
-    },
-    {
-      label: t("menu.delete"),
-      separatorBefore: true,
-      icon: <Trash2 size={13} />,
-      danger: true,
-      onSelect: onDelete,
-    },
-  ];
-  return (
-    <div
-      className="group-row"
-      style={{ paddingLeft: 8 + depth * 12 }}
-      onClick={onToggle}
-      onDragOver={(event) => {
-        if (!canReorder || !event.dataTransfer.types.includes(HOST_MIME)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.dataTransfer.dropEffect = "move";
-      }}
-      onDrop={(event) => {
-        if (!canReorder) return;
-        const id = event.dataTransfer.getData(HOST_MIME);
-        if (!id) return;
-        event.preventDefault();
-        event.stopPropagation();
-        onDropHost(id);
-      }}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!readOnly) openMenu(event.clientX, event.clientY, actions, event.currentTarget);
-      }}
-      role="button"
-      tabIndex={0}
-      aria-expanded={!collapsed}
-      onKeyDown={(event) => {
-        if (event.target !== event.currentTarget) return;
-        if (
-          event.key === "Enter" ||
-          event.key === " " ||
-          (event.key === "ArrowRight" && collapsed) ||
-          (event.key === "ArrowLeft" && !collapsed)
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-          onToggle();
-        }
-      }}
-    >
-      <ChevronRight size={12} className={cn("group-row__chevron", !collapsed && "is-open")} />
-      <FolderClosed size={13} className="group-row__icon" />
-      <span className="group-row__name">{group.name}</span>
-      <span className="group-row__count">{count}</span>
-      {!readOnly && (
-        <span className="group-row__actions">
-          <Menu label={t("common.more")} items={actions} />
-        </span>
-      )}
-    </div>
-  );
-}
+export { GROUP_MIME } from "./HostGroupRow";
 
 export function HostTree() {
   const { data, remoteActions } = useHostPanel();
@@ -144,6 +38,8 @@ function HostTreeView() {
   const { data, run, hostTarget, groupTarget } = useHostPanel();
   const lastRowClickRef = useRef<HostRowClick | null>(null);
   const pluginCommands = data.commands;
+  const decorations = useMemo(() => new Map(data.decorations), [data.decorations]);
+  const connecting = useMemo(() => new Set(data.connecting), [data.connecting]);
   const { t } = useTranslation();
   const groups = data.groups,
     hosts = data.hosts;
@@ -158,6 +54,7 @@ function HostTreeView() {
       ...builtinHostColumns(hosts, groups, {
         name: t("host.name"),
         address: t("host.address"),
+        protocol: t("host.protocol"),
         user: t("host.username"),
         port: t("host.port"),
         group: t("host.group"),
@@ -180,64 +77,24 @@ function HostTreeView() {
       group: groupTarget(groupId),
       favorite,
     });
-  const [query, setQuery] = usePanelViewState(
-    "hosts.query",
-    "",
-    (v): v is string => typeof v === "string",
-  );
-  const [collapsed, setCollapsed] = usePanelViewState<string[]>(
-    "hosts.collapsed",
-    [],
-    (v): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string"),
-  );
-  const [searchCollapse, setSearchCollapse] = usePanelViewState(
-    "hosts.searchCollapse",
-    { query: "", ids: [] as string[] },
-    (v): v is { query: string; ids: string[] } =>
-      !!v &&
-      typeof v === "object" &&
-      "query" in v &&
-      typeof v.query === "string" &&
-      "ids" in v &&
-      Array.isArray(v.ids) &&
-      v.ids.every((x) => typeof x === "string"),
-  );
-
+  const { query, onQueryChange, searching, isGroupCollapsed, toggle } = useHostTreeFilter("hosts");
   const tree = useMemo(
-    () => buildHostTree(groups, sortHostRows(hosts, allColumns, preferences.sort), query.trim()),
-    [groups, hosts, query, allColumns, preferences.sort],
+    () =>
+      table
+        ? null
+        : buildHostTree(groups, sortHostRows(hosts, allColumns, preferences.sort), query.trim()),
+    [table, groups, hosts, query, allColumns, preferences.sort],
   );
-  const searching = query.trim().length > 0;
   const canReorder = !searching && !table && !preferences.sort;
   const tableHosts = useMemo(() => {
+    if (!table) return [];
     const parsed = parseHostQuery(query);
     return sortHostRows(
       hosts.filter((host) => matchesHostQuery(host, parsed)),
       allColumns,
       preferences.sort,
     );
-  }, [hosts, query, allColumns, preferences.sort]);
-
-  const toggle = (id: string) => {
-    if (searching) {
-      setSearchCollapse((current) => {
-        const ids = new Set(current.query === query ? current.ids : []);
-        if (ids.has(id)) ids.delete(id);
-        else ids.add(id);
-        return { query, ids: [...ids] };
-      });
-      return;
-    }
-    setCollapsed((current) => {
-      const next = new Set(current);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return [...next];
-    });
-  };
+  }, [table, hosts, query, allColumns, preferences.sort]);
 
   const isEmpty = hosts.length === 0;
 
@@ -253,7 +110,7 @@ function HostTreeView() {
     const row = rows.find((item) => item.dataset.hostId === focusId);
     row?.scrollIntoView?.({ block: "nearest" });
     if (focusId && !row) setFocusId(null);
-  }, [focusId, query, collapsed, searchCollapse, hosts, groups, table, tableHosts, setFocusId]);
+  }, [focusId, query, isGroupCollapsed, hosts, groups, table, tableHosts, setFocusId]);
 
   const dropHandlers = (groupId: string | null, favorite = false) => ({
     onDragOver: (event: React.DragEvent<HTMLElement>) => {
@@ -320,16 +177,22 @@ function HostTreeView() {
     }
   };
 
+  const onFocusRow = useCallback(
+    (id: string) => {
+      setFocusId(id);
+      bodyRef.current?.focus();
+    },
+    [setFocusId],
+  );
   const rowProps = (host: Host) => ({
     lastRowClickRef,
     details: columns,
     focused: focusId === host.id,
     canReorder: canReorder && !host.source,
     pluginCommands,
-    onFocusRow: () => {
-      setFocusId(host.id);
-      bodyRef.current?.focus();
-    },
+    connecting: connecting.has(host.id),
+    decorations: decorations.get(host.id),
+    onFocusRow,
   });
 
   const renderGroup = (
@@ -337,9 +200,7 @@ function HostTreeView() {
     depth = 0,
     readOnly = false,
   ): React.ReactNode => {
-    const isCollapsed = searching
-      ? searchCollapse.query === query && searchCollapse.ids.includes(group.id)
-      : collapsed.includes(group.id);
+    const isCollapsed = isGroupCollapsed(group.id);
     return (
       <div key={group.id} role="group">
         <GroupRow
@@ -352,6 +213,14 @@ function HostTreeView() {
           canReorder={canReorder && !readOnly}
           readOnly={readOnly}
           onDropHost={(id) => moveToGroup(id, group.id)}
+          onDropGroup={(id, position) =>
+            void run({
+              operation: "moveGroup",
+              group: groupTarget(id)!,
+              target: groupTarget(group.id)!,
+              position,
+            })
+          }
           onRename={() => void run({ operation: "editGroup", group: groupTarget(group.id)! })}
           onDelete={() => void run({ operation: "deleteGroup", group: groupTarget(group.id)! })}
         />
@@ -381,6 +250,7 @@ function HostTreeView() {
       <PanelHeader view="hosts">
         <Menu
           label={t("hostTransfer.addMenu")}
+          className="hosts-sidebar__add"
           trigger={<Plus size={15} />}
           items={[
             { label: t("sidebar.newHost"), onSelect: () => openHostDialog() },
@@ -395,24 +265,32 @@ function HostTreeView() {
         <IconButton
           size="sm"
           label={t("hostTransfer.exportTitle")}
+          data-tour="export-hosts"
           disabled={!hosts.some((host) => !host.source)}
           onClick={() => void run({ operation: "exportAll" })}
         >
           <FileOutput size={15} />
         </IconButton>
-        <IconButton size="sm" label={t("sidebar.newGroup")} onClick={() => openGroupDialog()}>
+        <IconButton
+          data-tour="groups"
+          size="sm"
+          label={t("sidebar.newGroup")}
+          onClick={() => openGroupDialog()}
+        >
           <FolderPlus size={15} />
+        </IconButton>
+        <IconButton
+          size="sm"
+          label={t("serverOverview.title")}
+          data-tour="overview"
+          onClick={() => void run({ operation: "serverOverview" })}
+        >
+          <LayoutDashboard size={15} />
         </IconButton>
         <HostListViewMenu columns={allColumns} />
       </PanelHeader>
       <div className="sidebar__search">
-        <HostSearch
-          query={query}
-          onChange={(value) => {
-            setQuery(value);
-            setSearchCollapse({ query: value, ids: [] });
-          }}
-        />
+        <HostSearch query={query} onChange={onQueryChange} />
       </div>
 
       <div
@@ -434,7 +312,7 @@ function HostTreeView() {
         aria-activedescendant={focusId ? `host-${focusId}` : undefined}
         onKeyDown={onTreeKeyDown}
       >
-        {table ? (
+        {!tree ? (
           <>
             <HostTableHeader columns={columns} allColumns={allColumns} />
             {tableHosts.map((host) => (
@@ -486,6 +364,7 @@ function HostTreeView() {
 
             {!isEmpty &&
             searching &&
+            tree.sources.length === 0 &&
             tree.favorites.length === 0 &&
             tree.ungrouped.length === 0 &&
             tree.groups.length === 0 ? (
@@ -507,12 +386,12 @@ function HostTreeView() {
             ) : null}
 
             {tree.sources.map((node) => (
-              <section className="tree-section" key={node.group.id}>
+              <section className="tree-section tree-section--folder" key={node.group.id}>
                 {renderGroup(node, 0, true)}
               </section>
             ))}
             {tree.groups.map((node) => (
-              <section className="tree-section" key={node.group.id}>
+              <section className="tree-section tree-section--folder" key={node.group.id}>
                 {renderGroup(node)}
               </section>
             ))}

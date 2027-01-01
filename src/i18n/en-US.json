@@ -1,4 +1,380 @@
 {
+  "tour": {
+    "title": "Getting started",
+    "contents": "Contents",
+    "search": "Search tutorials by feature or task",
+    "placeholder": "Search SSH, trusted hosts, forwarding…",
+    "start": "Start tour",
+    "resume": "Resume",
+    "fromStart": "Restart tour",
+    "description": "Use the highlighted controls as you go. Close the tour with × to stay on the current page.",
+    "overview": "{{chapters}} chapters · {{steps}} steps",
+    "stepCount": "Steps · {{total}}",
+    "progress": "Step {{current}} of {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "nextChapter": "Next chapter",
+    "finish": "Finish",
+    "exit": "Close tour and stay here",
+    "returnToPage": "Exit and go back",
+    "noTarget": "This control isn’t visible in this window. Follow the path above or continue the tour.",
+    "fallback": "The starting point is highlighted. Follow the path above to reach this feature.",
+    "noMatches": "No matching tutorials. Try a protocol, feature or action.",
+    "results": "Search results · {{total}}",
+    "startChapter": "Start chapter",
+    "needsHost": "Add an SSH host to follow this step. You can keep reading without connecting.",
+    "needsSession": "Open an SSH terminal or file browser to see this control. You can continue without a connection.",
+    "needsForward": "Add or select a forwarding host to see its rules.",
+    "aliases": {
+      "quickConnect": "Quick connect",
+      "sshAddress": "SSH connection",
+      "auth": "Private key"
+    },
+    "chapters": {
+      "workspace": "Find your way around",
+      "hosts": "Organize hosts",
+      "ssh": "Your first SSH connection",
+      "desktop": "RDP, VNC and devices",
+      "terminal": "Terminal and sessions",
+      "files": "SFTP and editing",
+      "monitor": "Monitor servers",
+      "forward": "Port forwarding",
+      "plugins": "Plugin marketplace",
+      "security": "Trust and security",
+      "settings": "Personalize settings",
+      "maintenance": "Backup and maintenance"
+    },
+    "steps": {
+      "activity": {
+        "title": "Explore the activity bar",
+        "body": "Select an icon to open Hosts, Forwarding, Tasks or Plugins. Right-click the bar to bring back hidden icons."
+      },
+      "palette": {
+        "title": "Find a command or file",
+        "body": "Use > for commands, @ for hosts and % for file contents. Remove the prefix to find files and open tabs. Search for this guide in command mode."
+      },
+      "tabs": {
+        "title": "Keep tabs and split panes",
+        "body": "Double-click a preview tab to keep it. Right-click a tab for split and pin actions. Drag it to the edge of a pane to move it."
+      },
+      "panels": {
+        "title": "Move panels between layouts",
+        "body": "Right-click a panel icon to see where it can move. Dock it beside your work or float it over the workspace. Hiding a panel and stopping its work are separate actions."
+      },
+      "quickConnect": {
+        "title": "Make a one-time connection",
+        "body": "Open Connection methods from Welcome or the command palette. Choose a protocol and enter the destination or select a serial port. Verify it before connecting."
+      },
+      "addHost": {
+        "title": "Add or import a host",
+        "body": "Open the plus menu to create a host, import SSH config or load an exported host file. Preview the entries before importing."
+      },
+      "groups": {
+        "title": "Group and label hosts",
+        "body": "Create a group here. In the host editor, expand the organization section to assign a group, add tags or mark a favorite."
+      },
+      "filterHosts": {
+        "title": "Find a saved host",
+        "body": "Type a name or address. Try @protocol:rdp for remote desktops, or use the filter menu to combine conditions."
+      },
+      "exportHosts": {
+        "title": "Export hosts safely",
+        "body": "Choose which saved hosts to export. Including passwords or private keys requires encryption. Keep the export password separate from the file."
+      },
+      "sshAddress": {
+        "title": "Enter an SSH destination",
+        "body": "Choose SSH, give the host a name and enter its address. Keep port 22 unless your administrator provided a different port."
+      },
+      "auth": {
+        "title": "Choose how to sign in",
+        "body": "Enter the remote username. Choose an authentication method supported by the server, such as a password or private key. Keep private keys secret."
+      },
+      "jump": {
+        "title": "Connect through a jump host",
+        "body": "Expand the route settings. Choose a proxy or add saved SSH hosts in the order you need to reach them. Verify each hop before connecting."
+      },
+      "save": {
+        "title": "Save and verify the host key",
+        "body": "Save the host or use the arrow for Save and connect. On first connection, compare the SSH fingerprint with a trusted source. Cancel if it differs."
+      },
+      "rdp": {
+        "title": "Connect to an RDP desktop",
+        "body": "Choose RDP, fill in the address, port (usually 3389), username and domain if required. Verify the certificate fingerprint before trusting it."
+      },
+      "display": {
+        "title": "Adjust RDP display and devices",
+        "body": "Expand advanced settings to choose a resolution, color depth and clipboard or printer sharing. Enable only the redirections you need."
+      },
+      "vnc": {
+        "title": "Open a VNC desktop",
+        "body": "Select VNC and enter the server address and port, usually 5900. Fit the desktop to the view if needed. Use a trusted network or SSH tunnel."
+      },
+      "legacy": {
+        "title": "Use Telnet or a serial port",
+        "body": "Choose Serial for a local device and match its baud rate and parity. Telnet sends data in plain text. Avoid it for sensitive information."
+      },
+      "clients": {
+        "title": "Choose a connection client",
+        "body": "Use Connection methods on Welcome for a one-off connection. Configure external clients under Network when you need another application."
+      },
+      "shell": {
+        "title": "Start a terminal",
+        "body": "Double-click a saved SSH host to connect. Use the terminal toolbar for fonts, files and monitoring. Run commands only after checking the destination."
+      },
+      "history": {
+        "title": "Reuse a command",
+        "body": "Open History from the terminal toolbar and search for a command. A single click fills the input. A double-click runs it immediately."
+      },
+      "alias": {
+        "title": "Name a terminal tab",
+        "body": "Right-click a terminal tab to give it a temporary name. The alias lasts until the tab closes and leaves the saved host unchanged."
+      },
+      "sessions": {
+        "title": "Manage and reconnect sessions",
+        "body": "Open the connection count on the status bar to inspect active sessions. In recently ended sessions, reconnect to a saved SSH host to start a new session."
+      },
+      "clipboard": {
+        "title": "Copy and paste in a terminal",
+        "body": "Choose whether selecting text copies it and what a right-click does. Check pasted commands before running them."
+      },
+      "browse": {
+        "title": "Browse remote files with SFTP",
+        "body": "Right-click a saved SSH host and choose Files, or use Files on a connected terminal. Check which pane is local and which is remote."
+      },
+      "transfer": {
+        "title": "Upload, download and skip conflicts",
+        "body": "Select files to upload or download, or drag them between panes. Check the destination. Skip existing names to leave those files intact."
+      },
+      "favorite": {
+        "title": "Return to a remote folder",
+        "body": "Open a remote folder on a saved SSH host and add it to directory favorites from the path bar. Reopen it from the same host’s favorites."
+      },
+      "edit": {
+        "title": "Preview and edit text",
+        "body": "Use a file’s context menu to edit text. Check the path before saving and review any conflict if the file changed elsewhere."
+      },
+      "tasks": {
+        "title": "Track background transfers",
+        "body": "Open Tasks to inspect progress or failures. Expand a transfer to jump to the source or destination folder. Review selected tasks before removing them."
+      },
+      "limits": {
+        "title": "Set transfer speed limits",
+        "body": "In Files, set separate upload and download limits. The limits also apply to transfers already running. Enter 0 for unlimited speed."
+      },
+      "overview": {
+        "title": "Compare servers at a glance",
+        "body": "Open the overview from Hosts. Compare CPU, memory and disk readings for connected hosts. Double-click a card to inspect that server."
+      },
+      "metrics": {
+        "title": "Monitor a single server",
+        "body": "Right-click a saved SSH host and open Monitor. Arrange the cards to compare load, disk activity and network traffic over time."
+      },
+      "processes": {
+        "title": "Find a process by port",
+        "body": "Open Processes in the terminal toolbar. Try @port:443 or @protocol:tcp to find a listener. Verify the process identity before stopping it."
+      },
+      "batch": {
+        "title": "Review a batch command",
+        "body": "In the server overview, select saved SSH hosts and choose Batch command. Check the full command and every target before confirming."
+      },
+      "forwardHost": {
+        "title": "Prepare a forwarding host",
+        "body": "Create a host here or import a saved SSH host. Forwarding keeps a separate copy. Select it to open its rules."
+      },
+      "local": {
+        "title": "Reach a remote service",
+        "body": "Add a forwarding rule on the host. Listen on a local address such as 127.0.0.1 and enter the service address and port as seen from the SSH server."
+      },
+      "remote": {
+        "title": "Share a local service",
+        "body": "Choose the option to share a local service. Set the remote listening port and local destination. Use a loopback address unless others need access."
+      },
+      "runRules": {
+        "title": "Start and stop rules",
+        "body": "Check the listening address before starting a rule or group. Stop a running rule before editing it. Review automatic startup and retry options."
+      },
+      "proxy": {
+        "title": "Configure proxy forwarding",
+        "body": "Select a forwarding host and create a proxy group. Choose a SOCKS5, HTTP or mixed port. Check the listening address and routing rules before starting."
+      },
+      "market": {
+        "title": "Find a plugin",
+        "body": "Open the marketplace tab and search by name or tag. Select a result to check its source, version and requested permissions before installing."
+      },
+      "installed": {
+        "title": "Manage installed plugins",
+        "body": "Use Installed to enable or disable a plugin. Open Updates to review available versions. Check any new permissions before updating."
+      },
+      "assistants": {
+        "title": "Use an AI assistant",
+        "body": "Find a compatible assistant in the marketplace and review its permissions. Choose where it runs, locally or on an SSH host, before initializing it. Keep credentials out of chat."
+      },
+      "mounts": {
+        "title": "Mount a folder with SSHFS",
+        "body": "Find an SSHFS provider in the marketplace. In its panel, select a connected host, a remote folder and an empty local mount point. Unmount before disconnecting."
+      },
+      "permissions": {
+        "title": "Review plugin access",
+        "body": "Review security approvals, restricted mode and marketplace sources in plugin settings. Only grant access you understand and need."
+      },
+      "trusted": {
+        "title": "Review trusted hosts",
+        "body": "Expand Trusted hosts. SSH keys and RDP certificates are listed separately. If an identity changes, verify it independently before removing the old record."
+      },
+      "vault": {
+        "title": "Choose credential storage",
+        "body": "Review how saved credentials are protected. Preview the migration scope and check the affected entries before changing storage modes."
+      },
+      "lock": {
+        "title": "Protect and lock the app",
+        "body": "Set an app password and choose when to lock. Store recovery material securely before confirming. Keep it available outside the app."
+      },
+      "totp": {
+        "title": "Set up an authenticator",
+        "body": "With app protection enabled, pair a TOTP authenticator, verify its code and store your one-time backup codes safely."
+      },
+      "preferences": {
+        "title": "Find a setting",
+        "body": "Search by name or show modified settings only. Choose a category to browse. Most changes save automatically, so check the current value first."
+      },
+      "background": {
+        "title": "Keep sessions running in the background",
+        "body": "Review the option to release window resources in the background. SSH sessions and transfers can continue in the tray. Quitting the app ends them."
+      },
+      "lightweight": {
+        "title": "Reduce resource use",
+        "body": "Lightweight mode uses CPU terminal rendering, skips folder preloading and reduces monitoring frequency. Your previous preferences return when you turn it off."
+      },
+      "appearance": {
+        "title": "Change language and appearance",
+        "body": "Set the interface language in General. Use Appearance to choose a theme, font, accent color and density."
+      },
+      "shortcuts": {
+        "title": "Check keyboard shortcuts",
+        "body": "Find a command, record a key combination and check how it behaves with terminal or editor focus before changing the binding."
+      },
+      "network": {
+        "title": "Configure a proxy",
+        "body": "Choose the default route or a proxy profile for a specific feature. Use the connection test to check the selected route."
+      },
+      "habits": {
+        "title": "Manage saved layouts",
+        "body": "Expand a category to inspect remembered windows, panels and file views. Check what will change before confirming a reset."
+      },
+      "profiles": {
+        "title": "Save a settings profile",
+        "body": "Save your current preferences as a named profile. Switch profiles or review the changes before importing settings from a file."
+      },
+      "backup": {
+        "title": "Back up and restore",
+        "body": "Choose settings or saved hosts, a storage service and a backup passphrase. Keep the passphrase safe and inspect a backup before restoring it."
+      },
+      "storage": {
+        "title": "Find and move local data",
+        "body": "Expand Storage locations to review the folders for data and logs. Back up your data and review the migration plan before restarting."
+      },
+      "output": {
+        "title": "Diagnose a problem",
+        "body": "Open Output from the status bar. Choose a channel, filter by log level and check recent messages. Remove sensitive details before sharing logs."
+      },
+      "updates": {
+        "title": "Check for updates",
+        "body": "Review the selected channel and release history. Check for updates when you are ready, and save your work before restarting."
+      }
+    }
+  },
+  "appSecurity": {
+    "title": "Security",
+    "loading": "Loading security settings…",
+    "mainWindowHint": "Change credential storage and unlock settings in the main window.",
+    "openMain": "Open main window",
+    "storage": "Credential storage",
+    "mode": "Credential storage mode",
+    "original": "Original credential mode",
+    "originalHint": "The system credential store manages each saved credential separately. macOS may prompt for each item after an update.",
+    "unified": "Unified credential mode",
+    "unifiedHint": "Tunnelde encrypts saved credentials with one key. With app protection off, macOS may prompt once to read that key during each app run.",
+    "migrationHint": "Tunnelde verifies each credential in its new location before switching modes. macOS may prompt for existing items during migration.",
+    "preview": "Review migration",
+    "previewCount": "Credentials to review: {{count}}",
+    "migrate": "Start migration",
+    "migrationProgress": "Processed {{completed}}, {{pending}} left to copy",
+    "resumeMigration": "Resume migration",
+    "pauseMigration": "Pause migration",
+    "protectKeysDone": "Managed keys have been processed.",
+    "protectKeys": "Encrypt existing managed private keys",
+    "protection": "App protection",
+    "protectionEnabled": "App protection is on.",
+    "protectionDisabled": "App protection is off.",
+    "currentPassword": "App password",
+    "newPassword": "New app password",
+    "repeatPassword": "Repeat new password",
+    "useRecovery": "Use recovery key",
+    "usePassword": "Use configured unlock method",
+    "useSystem": "Use system verification",
+    "verificationCode": "Authenticator code or backup code",
+    "recoveryKey": "Recovery key",
+    "recoveryHint": "Recovery replaces your app password and recovery key and removes the current authenticator binding.",
+    "enableProtection": "Enable protection",
+    "disableProtection": "Disable protection",
+    "changePassword": "Update password and unlock method",
+    "savePolicy": "Save lock settings",
+    "lockNow": "Lock now",
+    "unlockPolicy": "Unlock method",
+    "policy": {
+      "password": "App password",
+      "either": "App password or system verification",
+      "both": "App password and system verification"
+    },
+    "systemRequired": "System verification follows the app password check.",
+    "systemUnavailable": "System verification is currently unavailable.",
+    "digits": "Authenticator code length",
+    "period": "Authenticator code period",
+    "totpCompatibility": "Check that your authenticator supports the selected code length and period.",
+    "backupCount": "Number of one-time backup codes",
+    "idle": "Lock when idle",
+    "never": "Never",
+    "seconds": "seconds",
+    "minutes": "minutes",
+    "hours": "hours",
+    "lockOnScreen": "Lock when the system locks",
+    "lockOnSleep": "Lock after system sleep",
+    "totp": "Authenticator verification (TOTP)",
+    "totpRequiresProtection": "Enable app password protection before setting up authenticator verification.",
+    "totpHint": "When enabled, every unlock also requires a current authenticator code or an unused backup code.",
+    "totpEnabled": "Authenticator verification is on.",
+    "totpDisabled": "Authenticator verification is off.",
+    "enableTotp": "Set up authenticator",
+    "rebindTotp": "Replace authenticator binding",
+    "disableTotp": "Remove authenticator",
+    "regenerateBackups": "Regenerate backup codes",
+    "backupRemaining": "Unused backup codes: {{count}}",
+    "saveMaterials": "Save recovery materials",
+    "materialsHint": "Store this information somewhere you can access when Tunnelde is locked.",
+    "backupCodes": "One-time backup codes",
+    "qrCode": "Authenticator setup QR code",
+    "manualSecret": "Authenticator setup key",
+    "confirmCode": "Code from the new authenticator entry",
+    "confirm": "Confirm",
+    "savedMaterials": "I saved the recovery materials.",
+    "workspaceLocked": "Tunnelde is locked",
+    "unlock": "Unlock",
+    "recover": "Reset app protection",
+    "statusUnavailable": "Security status is unavailable. Tunnelde will retry automatically.",
+    "invalid": "Check the entered password and security settings.",
+    "locked": "Unlock Tunnelde to continue.",
+    "changed": "Security settings changed. Start this action again.",
+    "authenticationFailed": "The password or recovery key is incorrect.",
+    "invalidCode": "Enter a current verification code or an unused backup code.",
+    "retryLater": "Too many attempts. Wait before trying again.",
+    "deviceUnavailable": "The system credential store could not provide the encryption key.",
+    "systemVerificationFailed": "System verification was cancelled or failed.",
+    "inventoryUnavailable": "Could not list existing system credentials.",
+    "migrationInProgress": "Finish credential migration before changing security settings.",
+    "retiredDevicePending": "A previous unlock key is still in the system credential store.",
+    "retryDeviceCleanup": "Retry key removal",
+    "failed": "The security action could not be completed."
+  },
   "diagnostic": {
     "copyFailed": "Could not copy the details. You can select and copy the text manually.",
     "unsaved": "Not saved",
@@ -23,6 +399,7 @@
     }
   },
   "searchUi": {
+    "category": "Category",
     "filters": "Filter presets",
     "clear": "Clear search",
     "clearFilters": "Clear filters, keep search text",
@@ -147,6 +524,7 @@
     "tagline": "SSH and SFTP workstation"
   },
   "common": {
+    "actions": "Actions",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -191,6 +569,9 @@
     "workspace": "Workspace"
   },
   "sidebar": {
+    "manageIcons": "Manage sidebar icons",
+    "restoreIcons": "Restore default icons",
+    "saveIconsFailed": "Could not save sidebar icon visibility. Check local storage and try again.",
     "search": "Search hosts",
     "favorites": "Favorites",
     "hosts": "Hosts",
@@ -204,6 +585,24 @@
     "clearSearch": "Clear host search"
   },
   "host": {
+    "basic": "Connection",
+    "identity": "Authentication",
+    "organization": "Group, labels and notes",
+    "stored": "Saved",
+    "replace": "Replace",
+    "saveOptions": "Save options",
+    "saveConnect": "Save and connect",
+    "unsaved": "Unsaved host changes will be lost: {{names}}.",
+    "protocol": "Protocol",
+    "invalidProtocol": "Unsupported host protocol for this operation.",
+    "removeSshSettings": "Saving this change clears this host’s SSH proxy and jump hosts and unlinks any saved SSH password and key file.",
+    "serialBaud": "Baud rate",
+    "dataBits": "Data bits",
+    "stopBits": "Stop bits",
+    "parity": "Parity",
+    "flowControl": "Flow control",
+    "odd": "Odd",
+    "even": "Even",
     "name": "Name",
     "address": "Host",
     "port": "Port",
@@ -234,7 +633,7 @@
     "addressPlaceholder": "example.com",
     "usernamePlaceholder": "root",
     "tagsPlaceholder": "Type a tag, then press Enter",
-    "notePlaceholder": "",
+    "notePlaceholder": "Optional notes",
     "auth": {
       "password": "Password",
       "key": "Key",
@@ -287,6 +686,7 @@
       "rendering": "Display and rendering",
       "cursor": "Cursor",
       "scrolling": "Scrolling and scrollback",
+      "input": "Input",
       "clipboard": "Copy and paste",
       "history": "History",
       "browsing": "Browsing",
@@ -396,6 +796,8 @@
     "terminalSmoothScrollingHint": "Animate scrolling over 100 ms. Disabled when reduced motion is active.",
     "terminalScrollOnInput": "Scroll to bottom on input",
     "terminalScrollOnInputHint": "Typing returns to the live prompt. New output alone does not interrupt reading older lines.",
+    "terminalCommandSuggestions": "Suggest terminal commands",
+    "terminalCommandSuggestionsHint": "On by default. Suggest built-in commands, subcommands and recent application and remote shell history. Remote history stays in memory. Press Tab to complete without running.",
     "terminalCopyOnSelect": "Copy when selecting text",
     "terminalApplicationClipboard": "Allow terminal applications to copy text",
     "terminalApplicationClipboardHint": "Accept OSC 52 clipboard writes after a recent selection or copy gesture in the active terminal. Independent of copy on selection; never grants clipboard read access.",
@@ -421,7 +823,7 @@
     "editorTabSizeHint": "Visual width of existing tab characters. File indentation is not rewritten.",
     "editorSpellCheck": "Spell checking",
     "editorDraftRecovery": "Recover unsaved edits after restart",
-    "editorDraftRecoveryHint": "Opt in on this device to store unsaved file text and original contents in the application database, without encryption. Turning this off removes recovery records; copies may remain in database backups. Remote drafts reconnect only to their original destination. Recent edits may be lost if the process crashes before the next checkpoint.",
+    "editorDraftRecoveryHint": "Enabled by default on this device. Stores unsaved file text and original contents in the application database, without encryption. Turning this off removes recovery records; copies may remain in database backups. Remote drafts reconnect only to their original destination. Recent edits may be lost if the process crashes before the next checkpoint.",
     "monitorIntervalMs": "Sampling interval",
     "monitorIntervalMsHint": "Used for local and remote monitoring. Hidden views pause, and slow requests never overlap.",
     "search": "Search settings",
@@ -446,10 +848,19 @@
     "jsonInvalid": "Enter valid JSON.",
     "jsonObjectRequired": "The configuration must be a JSON object.",
     "jsonUnknownKey": "The configuration contains an unsupported setting.",
+    "jsonDuplicateKey": "The same setting appears more than once. Keep one representation.",
     "nodeStatus": "Status",
     "nodeActions": "Actions",
     "jsonSaveFailed": "Could not save settings. Review the validation error and try again.",
-    "jsonHint": "Edit application settings as JSON. Apply saves changes to the settings database. Closing keeps your draft.",
+    "settingsNavigationDepth": "Settings navigation depth",
+    "settingsNavigationDepthHint": "Show this many navigation levels. Deeper settings remain available in the content.",
+    "navigationDepthFull": "Full",
+    "jsonHint": "Edit application settings as JSON. Save commits changes to the settings database. Closing asks before discarding unsaved changes.",
+    "jsonChanged": "Settings changed since this draft was opened. Review the current settings before saving.",
+    "jsonReload": "Reload current settings",
+    "jsonReplace": "Replace edited settings",
+    "jsonReviewTitle": "Review settings changes",
+    "jsonCurrent": "Current settings",
     "resizeNavigation": "Resize settings navigation",
     "customCssHint": "Custom styles apply only after you select Apply. Drafts stay when switching categories.",
     "cssEmpty": "No custom styles",
@@ -465,12 +876,18 @@
     "transferDownloadLimitKib": "Total download speed limit",
     "transferSpeedLimitHint": "KiB/s across all concurrent file transfers. 0 means unlimited. Changes apply to running transfers, even when transfer optimization is off.",
     "fileIconTheme": "File icon theme",
+    "applicationIcon": "Application icon",
+    "applicationIconHint": "Choose an installed plugin icon for the app window, tray and in-app branding.",
     "fileIconThemeHint": "Installed icon themes apply to local and remote files. Automatic uses the first available theme without running plugin code.",
     "transferCompression": "Compress transfer data automatically",
     "transferCompressionHint": "Automatically compress data when it reduces network traffic. Small transfers and unsupported hosts use standard transfer; no remote installation is required. Applies when a transfer starts or resumes.",
     "customValue": "Custom",
     "customValueFor": "Custom {{name}}",
-    "unitFor": "Unit for {{name}}"
+    "unitFor": "Unit for {{name}}",
+    "transferLinkPrompt": "Symbolic link questions",
+    "transferLinkBefore": "Before copying",
+    "transferLinkDuring": "While copying",
+    "transferLinkPromptHint": "Choose when to ask how symbolic links should be copied. Before copying completes the batch decisions before writing any destination."
   },
   "updates": {
     "installInProgress": "Wait for the current update installation to finish before changing its channel or source.",
@@ -493,6 +910,9 @@
     "daily": "Once a day",
     "weekly": "Once a week",
     "installHint": "Updates use signed packages. Download and install will restart Tunnelde; finish running work before installing.",
+    "rollbackAvailable": "The latest official release is v{{version}}, which is earlier than your installed version.",
+    "rollbackAction": "Roll back to v{{version}}",
+    "rollbackWarning": "Back up your data before rolling back. Tunnelde restarts during installation, and the older version may be unable to open your current data.",
     "waitForStable": "You are running a prerelease. The stable channel will offer a stable version once it is newer; it will not automatically downgrade this installation.",
     "downloadingBytes": "Downloaded {{size}}…",
     "checkAgain": "The update selection changed. Check for updates again before installing.",
@@ -610,6 +1030,26 @@
     "internal": "Internal error",
     "ssh": "SSH error"
   },
+  "connectionMethods": {
+    "title": "Connection methods",
+    "sshHost": "SSH host",
+    "serial": "Serial port",
+    "baud": "Baud rate (8N1)",
+    "launch": "Open client",
+    "opening": "Opening…",
+    "external": "{{client}} handles sign-in and disconnection in a separate window. Tunnelde does not pass saved credentials.",
+    "launched": "Launch requested. Check {{client}} for connection status.",
+    "plaintext": "TELNET sends passwords and data in plain text. Use only on a trusted network.",
+    "invalidHost": "Enter a DNS name or an IPv4 or IPv6 address without a username, brackets or port.",
+    "invalidPort": "Enter a port from 1 to 65535.",
+    "noDevices": "No serial ports found. Attach a device and refresh.",
+    "deviceChanged": "Check the device and baud rate. Refresh and select the port again.",
+    "scanFailed": "Could not list serial ports. Check device access and refresh.",
+    "missing": "Client not found. Install it in the default location and refresh.",
+    "failed": "Could not open the client. Check its installation and permissions, then retry.",
+    "busy": "A client is starting. Wait and retry.",
+    "invalidExecutable": "The selected executable is invalid or unavailable. Choose another in Settings or restore automatic detection."
+  },
   "connect": {
     "connecting": "Connecting…",
     "title": "Connect to {{name}}",
@@ -672,6 +1112,7 @@
     "deleteLineEnd": "Delete to line end",
     "selectAll": "Select all",
     "pasteFailed": "Could not read the clipboard",
+    "commandSuggestion": "Press Tab to complete {{command}}",
     "previewLabel": "Terminal preview",
     "previewHint": "Preview the current font, colors, line spacing and cursor. Changes to these settings appear here immediately."
   },
@@ -699,6 +1140,20 @@
     "testCancelled": "Connection test cancelled"
   },
   "sftp": {
+    "confirmForgetFileHistory": "Confirm",
+    "forgetFileHistory": "Forget latest entry",
+    "forgetFileHistoryHint": "Release the retained files permanently. This cannot be undone.",
+    "permanentDelete": "Permanently delete",
+    "permanentDeleteHint": "Permanently delete {{count}} selected entries? This cannot be undone.",
+    "fileHistory": "File operation history",
+    "undoFileOperation": "Undo last file operation",
+    "fileHistoryHint": "Deleted data is kept centrally in application data (local) or ~/.tunnelde/file-undo (remote). Undo and redo never overwrite an existing path.",
+    "fileHistoryEmpty": "No file operations to undo.",
+    "historyUncertain": "The operation result is unknown. Files are retained. Inspect the listed paths before manual recovery.",
+    "historyTooLarge": "This directory needs more than 10,000 reversible steps. Split the operation into smaller selections.",
+    "historyChanged": "The undo stack changed. Refresh and try again.",
+    "move": "Move",
+    "historyEmpty": "No file operations to undo.",
     "localBusy": "Local file operations are still running. Wait for them to finish, then try again.",
     "localCancelled": "The local file operation was cancelled before it started.",
     "localWorkerFailed": "The local file worker stopped unexpectedly. Check the software log before retrying.",
@@ -766,9 +1221,11 @@
     "renameStatusReason": "SFTP {{statusCode}}: {{reason}}",
     "serverUnspecifiedFailure": "The SFTP server rejected the file operation without a specific reason (status 4). Check the paths, permissions and application log.",
     "overwriteUnsupported": "The server does not support safely replacing this item. Choose a different destination name.",
-    "overwriteTitle": "Replace existing items?",
-    "overwriteBody": "These items already exist in {{path}}: {{names}}. Replace matching files and merge folders?",
+    "overwriteTitle": "Items with the same name",
+    "overwriteBody": "Matching items: {{conflicts}}. Other items: {{remaining}}. Replacing overwrites matching files and merges matching folders. Already in {{path}}: {{names}}.",
     "overwrite": "Replace",
+    "skipExisting": "Skip existing and continue",
+    "skipExistingSummary": "Existing items skipped: {{skipped}}. Items to process: {{remaining}}.",
     "cancelling": "Cancelling…",
     "edit": "Edit text",
     "samePath": "Cannot copy or move an item into itself",
@@ -788,9 +1245,21 @@
     "detailsView": "Details view",
     "columnsView": "Column view",
     "editPath": "Edit path",
+    "directoryTree": "Directory tree",
+    "expandDirectory": "Expand {{name}}",
+    "collapseDirectory": "Collapse {{name}}",
     "childFolders": "Subfolders of {{path}}",
     "noSubfolders": "No subfolders",
     "recentPaths": "Recent folders",
+    "directoryFavorites": "Folder favorites",
+    "favoriteCurrentDirectory": "Favorite current folder",
+    "unfavoriteCurrentDirectory": "Remove current folder from favorites",
+    "removeFavoriteDirectories": "Remove saved folders…",
+    "removeFavoriteDirectory": "Remove {{path}} from favorites",
+    "backToFavorites": "Back to favorites",
+    "noFavoriteDirectories": "No favorite folders yet",
+    "favoriteLimit": "Folder favorites are full. Remove a favorite and try again.",
+    "favoriteSaveFailed": "Could not save the change to folder favorites.",
     "connectRemote": "Connect remote…",
     "searchRemote": "Search saved hosts…",
     "noSavedHosts": "Add a host to connect directly to its files.",
@@ -894,8 +1363,12 @@
     "tasksFinished": "Finished",
     "clearFinished": "Clear finished tasks",
     "cleanupPending": "Cleanup pending",
-    "cleanupPendingHint": "Cleanup is incomplete. Review the error and retry cleanup; source and completed files are kept.",
+    "cleanupPendingHint": "Cleanup is incomplete. Retry cleanup or force remove the task. Source and completed files are kept.",
     "retryCleanup": "Retry cleanup",
+    "dismissCleanup": "Force remove task",
+    "dismissCleanupHint": "Move “{{name}}” to Removed tasks and stop reminders? Source and completed files are kept. Temporary files may remain at the destination. Tunnelde can retry safe cleanup on reconnect.",
+    "dismissCleanupConfirm": "Force remove",
+    "restoreCleanup": "Restore task reminders",
     "transferFrom": "From",
     "transferTo": "To",
     "moveTasksHint": "Drag to move · Arrow keys to move · Double-click to reset",
@@ -913,7 +1386,28 @@
     "invalidEncoding": "Choose a supported text encoding",
     "encodingEncodeFailed": "The file contains characters that cannot be represented in the selected encoding",
     "averageSpeed": "Average: {{value}}/s",
-    "averageRemainingTime": "Average ETA: {{value}}"
+    "averageRemainingTime": "Average ETA: {{value}}",
+    "linkDecisionRequired": "Waiting for a symbolic link decision",
+    "linkBatchWaiting": "Waiting for batch preparation",
+    "linkBatchFailed": "Another item in this transfer batch could not finish preparation. Retry the remaining items.",
+    "linkBatchInvalid": "The transfer batch is invalid or is already closed.",
+    "linkDecisionChanged": "This symbolic link question has changed. Review the current question.",
+    "linkTargetUnavailable": "The link target is unavailable. Preserve the link or skip it.",
+    "linkCycle": "The link points to an ancestor directory. Preserve the link or skip it.",
+    "linkTitle": "Copy symbolic link",
+    "linkPath": "Link path",
+    "linkTarget": "Stored target",
+    "linkResolved": "Resolved target",
+    "linkPreserve": "Preserve link",
+    "linkFollow": "Copy target contents",
+    "linkSkip": "Skip",
+    "linkApplyAll": "Apply this choice to all links in this batch",
+    "linkWaiting": "Waiting for a choice",
+    "linkReview": "Review symbolic link",
+    "linkSkipped": "Skipped symbolic links",
+    "linkSkippedCount": "Skipped symbolic links (up to {{count}} shown)",
+    "linkPromptBody": "Choose how to handle this link. Copying target contents can read outside the selected source folder when authorized.",
+    "linkCancel": "Cancel transfer"
   },
   "performance": {
     "cpuDetails": "CPU details",
@@ -969,6 +1463,10 @@
     "linuxHint": "Unprivileged remote system metrics. Linux uses procfs/sysfs, macOS uses native system statistics, and Windows uses CIM performance counters. File handles are Linux system file handles; link speed is reported capacity. Windows load averages and macOS per-core CPU/speed are unavailable here. Missing permissions, tools, drivers or interval samples show unavailable values."
   },
   "processes": {
+    "listeners": "Listening ports",
+    "listenersHint": "Endpoints visible to the remote account. Permissions or missing system tools may hide listeners. Termination verifies the process identity again.",
+    "filterPort": "Filter this port",
+
     "title": "Processes",
     "name": "Name",
     "pid": "PID",
@@ -1224,7 +1722,7 @@
     "search": "Search history",
     "empty": "No commands yet",
     "count": "{{count}} commands",
-    "insert": "Insert",
+    "run": "Run command",
     "delete": "Delete",
     "open": "Open",
     "copyPath": "Copy path",
@@ -1298,6 +1796,10 @@
     "moveGroup": "Move to group"
   },
   "tab": {
+    "renameTerminal": "Rename terminal tab",
+    "terminalAlias": "Tab alias",
+    "aliasHint": "Applies to this tab only. Leave blank to show the host name.",
+    "invalidAlias": "Use up to 64 characters on one line without control characters.",
     "splitRight": "Split right",
     "splitDown": "Split down",
     "closeOthers": "Close others",
@@ -1343,6 +1845,15 @@
     "themes": "Themes"
   },
   "palette": {
+    "categories": {
+      "application": "Application",
+      "view": "View",
+      "preferences": "Preferences",
+      "hosts": "Hosts",
+      "editor": "Editor",
+      "plugins": "Plugins",
+      "portForwarding": "Port Forwarding"
+    },
     "title": "Quick Access",
     "placeholder": "Search files, or type > commands, % content, @ hosts",
     "empty": "No results",
@@ -1405,6 +1916,7 @@
     "noUpdates": "All installed plugins are up to date",
     "notFound": "This plugin is no longer in the enabled catalogues.",
     "sourceConflict": "This ID is installed from another source. Uninstall it before switching publishers.",
+    "manageInstalled": "Manage installed plugin",
     "sourceUnavailable": "Enable the original source to check for updates.",
     "stale": "Offline catalogue · last updated {{time}}",
     "cancel": "Cancel download",
@@ -1567,7 +2079,7 @@
     "tags": {
       "invalid": "Invalid plugin tags."
     },
-    "fileIcons": {
+  "fileIcons": {
       "invalid": "The file icon theme is invalid or exceeds its limits."
     },
     "tabBar": {
@@ -1761,6 +2273,7 @@
       "log": "Write plugin messages to the application log.",
       "logsRead": "Read application and other plugins' diagnostic and operation logs. Logs may contain sensitive information.",
       "appRead": "Read application and operating-system information.",
+    "appWrite": "Change the application icon.",
       "settingsRead": "Read application preferences.",
       "settingsWrite": "Change application preferences.",
       "hostsRead": "Read configured host metadata.",
@@ -1991,6 +2504,46 @@
     "movedHint": "This panel is open in the workspace"
   },
   "shortcuts": {
+    "preview": {
+      "title": "Shortcut preview",
+      "hint": "Search, record or choose a shortcut. This preview never runs commands, sends keys or changes bindings.",
+      "key": "Shortcut",
+      "focus": "Focus",
+      "window": "Window",
+      "main": "Main window",
+      "detached": "Detached window",
+      "terminal": "Terminal without selection",
+      "selection": "Terminal with selection",
+      "workbench": "Workbench",
+      "text": "Text input",
+      "files": "Files · one selected",
+      "emptyFiles": "Files · no selection",
+      "editor": "Editor · text",
+      "remote": "Remote desktop",
+      "empty": "Record a shortcut or search for a key combination or a command with a binding.",
+      "order": "Command order",
+      "terminalPass": "The original key passes to the terminal.",
+      "terminalConsumed": "The original key does not pass to the terminal.",
+      "terminalMaybe": "Whether the key passes to the terminal depends on runtime state.",
+      "consumed": "A command consumes the original key.",
+      "pass": "The focused control keeps the original key.",
+      "maybe": "Runtime state determines whether a command consumes the key.",
+      "remoteInput": "The workbench steps aside. The RDP or VNC session decides whether to forward the key.",
+      "noMatch": "No command matches in this context.",
+      "localOnly": "Local shortcuts take precedence over workbench defaults.",
+      "protected": "The terminal reserves this combination from workbench shortcuts.",
+      "input": "Text input excludes workbench shortcuts that do not apply while typing.",
+      "noSelection": "Skipped because there is no text selected.",
+      "mouseMode": "No text selected. Mouse tracking determines whether Copy accepts the key.",
+      "keyboardMode": "Depends on the terminal keyboard protocol.",
+      "history": "Depends on the editor’s undo or redo history.",
+      "fileType": "Depends on whether the editor plugin supports the file type.",
+      "tabs": "Depends on the active tab and visible tabs in its group.",
+      "blocked": "Skipped because an earlier command blocks further handling.",
+      "conditional": "Only if an earlier command does not block the key.",
+      "isolated": "Only shortcuts within the view are shown. The detached window may handle keys separately.",
+      "runtime": "Assumes one press in a ready view. Dialogs, suggestions and available tabs can affect the result. Actions can still fail."
+    },
     "title": "Keyboard Shortcuts",
     "hint": "Search commands and record shortcuts. Changes save automatically. File, editor and terminal shortcuts apply only in their own view. Control shell chords remain available in terminals.",
     "search": "Search commands or shortcuts",
@@ -2062,6 +2615,49 @@
       "sortPriority": "Priority: high to low"
     },
     "changed": "Keyboard shortcuts changed. Review the current bindings and try again."
+  },
+  "backup": {
+    "title": "Encrypted backup · WebDAV / S3",
+    "scope": "Manual backup scope",
+    "settings": "Applied settings",
+    "hosts": "Saved hosts",
+    "hostScope": "All saved hosts, notes, folders, jump hosts, proxy configuration, forwards and mounts. No passwords, keys, verifiers or sessions. Use a separate object for each scope.",
+    "provider": "Storage service",
+    "url": "Full HTTPS object URL",
+    "region": "S3 region",
+    "user": "WebDAV username",
+    "password": "WebDAV password",
+    "access": "Access key ID",
+    "secret": "Secret access key",
+    "passphrase": "Backup passphrase",
+    "passwordRule": "Use at least 12 characters and a different passphrase from your storage password or secret key. Save it separately. Tunnelde cannot recover it or remember your credentials.",
+    "review": "Review backup",
+    "checking": "Downloading and checking the backup…",
+    "date": "Remote backup from {{date}}",
+    "counts": "Saved hosts locally {{local}} · In backup {{remote}}",
+    "missing": "No backup found. Confirm your passphrase to create one.",
+    "repeat": "Repeat backup passphrase",
+    "mismatch": "Passphrases do not match.",
+    "create": "Upload encrypted backup",
+    "replace": "Replace remote backup",
+    "replaceHint": "This will overwrite the remote backup with the current local data for this scope.",
+    "restore": "Restore settings",
+    "restoreHint": "This replaces applied settings, clears the profile selection and can remove saved passwords for changed proxies. Save a local profile first if needed.",
+    "previewHosts": "Review hosts in main window",
+    "uploading": "Encrypting and uploading…",
+    "restoring": "Downloading and verifying…",
+    "uploaded": "Encrypted backup uploaded.",
+    "invalid": "Check the full HTTPS file URL and account fields. Remove embedded credentials, queries and fragments.",
+    "invalidBackup": "Cannot verify this backup. Check the scope and passphrase or choose another object. Nothing was overwritten.",
+    "empty": "No saved hosts to upload.",
+    "conflict": "Local or remote data changed. Review the backup again before continuing.",
+    "noEtag": "No strong ETag. To upload, choose a new object URL.",
+    "denied": "Access denied. Check credentials, permissions, S3 region and system time.",
+    "network": "Request failed. Check the URL, TLS, proxy and service availability. Redirects are blocked.",
+    "tooLarge": "Backup exceeds the limit of 512 KB for settings or 500 hosts and 4 MiB for host configuration.",
+    "uncertain": "Upload result unknown. Review the remote object before retrying.",
+    "busy": "Another backup is in progress. Try again when it finishes.",
+    "failed": "Backup operation failed. Review local and remote data before retrying."
   },
   "profiles": {
     "operation": {
@@ -2248,7 +2844,21 @@
     "unknown": "The plugin did not report a reason. Open the log for details."
   },
   "forward": {
-    "noHostsHint": "Add a host to configure and manage port forwarding.",
+    "noHostsHint": "Import an SSH host here to configure forwarding without changing your host list.",
+    "noImportedHosts": "No forwarding hosts",
+    "noAvailableHosts": "Create an SSH host in Hosts first, then import it here.",
+    "importSshHost": "Import SSH host",
+    "importHint": "Choose one or more saved SSH hosts to copy into forwarding. Each copy has independent connection settings, rules and groups.",
+    "startHosts": "Start forwarding for {{name}}",
+    "stopHosts": "Stop forwarding for {{name}}",
+    "allHosts": "all hosts",
+    "filteredHosts": "filtered hosts",
+    "noStartableRules": "No forwarding rules are ready to start",
+    "newSubgroup": "New subgroup",
+    "searchHint": "Search hosts, groups, rules or ports. Filter with @is:running or @tag:name.",
+    "sidebarStopTitle": "Stop port forwarding?",
+    "sidebarStopBody_one": "Stop {{count}} rule and close its connections? Terminal and file sessions will stay connected.",
+    "sidebarStopBody_other": "Stop {{count}} rules and close their connections? Terminal and file sessions will stay connected.",
     "disconnectTitle": "Disconnect forwarding?",
     "disconnectBody_one": "Disconnect {{count}} forwarding connection on {{host}} and stop its forwards? Terminal and file sessions will stay connected.",
     "disconnectBody_other": "Disconnect {{count}} forwarding connections on {{host}} and stop their forwards? Terminal and file sessions will stay connected.",
@@ -2346,7 +2956,8 @@
     "groupNotEmpty": "Move the rules out before deleting this group. Stop running rules before moving them.",
     "groupLimit": "The forwarding group limit has been reached.",
     "sessionScope": "This SSH session does not belong to the rule’s dedicated connection. Plugins should use forwards.startManaged or forwards.startManyManaged.",
-    "startGroup": "Start group {{name}}"
+    "startGroup": "Start group {{name}}",
+    "importSelected": "Import selected ({{count}})"
   },
   "mounts": {
     "shared": {
@@ -2457,6 +3068,11 @@
       "transport": "This SSHFS build lacks the required stdin/stdout transport. Choose a build advertising the slave or passive option."
     },
     "disconnected": "Disconnected session"
+  },
+  "applicationIcons": {
+    "builtIn": "Built-in Tunnelde icon",
+    "missing": "Missing icon ({{id}})",
+    "apply": "Use this icon"
   },
   "fileIcons": {
     "automatic": "Automatic",
@@ -2605,6 +3221,7 @@
     "inProgress": "In progress",
     "attention": "Needs attention",
     "finished": "Finished",
+    "dismissed": "Removed tasks",
     "clearFinished": "Clear finished tasks",
     "moveHint": "Move task window · arrow keys move · Shift for fine adjustment · Escape cancels",
     "resizeHint": "Resize task window · arrow keys resize · Shift for fine adjustment",
@@ -2633,7 +3250,26 @@
     "attentionCount": "{{count}} tasks need attention",
     "clearing": "Clearing…",
     "clearHint": "Clear all removable finished, cancelled and failed records, including collapsed groups. Running and paused tasks are kept.",
-    "clearFailed": "Could not clear {{count}} task(s): {{error}}. Their records are kept for retry."
+    "clearFailed": "Could not clear {{count}} task(s): {{error}}. Their records are kept for retry.",
+    "manage": "Manage tasks",
+    "selectTasks": "Select tasks",
+    "selectionDone": "Done selecting",
+    "selectedCount": "{{count}} selected",
+    "selectAll": "Select all",
+    "clearSelection": "Clear selection",
+    "cancelSelection": "Cancel selection",
+    "forceRemoveSelected": "Force remove selected",
+    "permanentlyDeleteSelected": "Permanently delete selected",
+    "forceRemoveAll": "Force remove all tasks",
+    "forceRemoveUnfinished": "Force remove all unfinished tasks",
+    "permanentlyDeleteRemoved": "Permanently delete all removed tasks",
+    "forceRemove": "Force remove",
+    "permanentlyDelete": "Permanently delete",
+    "forceRemoveConfirm": "Remove {{count}} selected task(s) from this list? Active tasks with cancellation support will be cancelled. Recovery data is retained.",
+    "permanentlyDeleteConfirm": "Permanently hide {{count}} removed task(s)? They will not reappear after restart. File ownership records are retained until safe cleanup succeeds.",
+    "selectTask": "Select {{title}}",
+    "openSourceLocation": "Open source location",
+    "openTargetLocation": "Open target location"
   },
   "output": {
     "title": "Output",
@@ -2723,7 +3359,7 @@
     "permissionRequired": "Host field declarations require the hosts.read permission."
   },
   "hostColumns": {
-    "view": "Host view and columns",
+    "view": "Columns",
     "tree": "Tree view",
     "table": "Table view",
     "reset": "Reset columns",
@@ -2918,6 +3554,49 @@
     "imported_one": "Imported {{count}} host",
     "imported_other": "Imported {{count}} hosts"
   },
+  "batchCommand": {
+    "title": "Batch command",
+    "review": "Review targets",
+    "confirm": "Confirm and run",
+    "stop": "Stop batch",
+    "stopping": "Stopping…",
+    "failed": "Command failed",
+    "preview": "Commands run on the saved SSH destinations shown below, through dedicated noninteractive SSH sessions. Trusted keys and configured credentials are required. Output is captured per host.",
+    "warning": "Check the exact command and every destination before execution. Commands can change or delete remote data. Stop closes connections and attempts to send TERM, but cannot guarantee a remote process has stopped.",
+    "stopHint": "Stopping cancels queued hosts and attempts to interrupt each running command. A remote process might continue after its connection closes.",
+    "exit": "exit {{code}}",
+    "unknown": "Remote command returned no exit status. Its result is unknown.",
+    "truncated": "Output was truncated at 128 KiB per host.",
+    "limit": "Select at most {{max}} SSH hosts per batch.",
+    "invalid": "Enter a command of at most 64 KiB. Only tabs and newlines are allowed as control characters.",
+    "skipped": "Not run",
+    "via": "Via {{route}}",
+    "targets": "Targets ({{count}})",
+    "stdout": "stdout",
+    "stderr": "stderr",
+    "retryIncomplete": "Retry failed or stopped",
+    "rejected": "The SSH server refused to execute the command."
+  },
+  "serverOverview": {
+    "title": "Server overview",
+    "summary": "Saved hosts {{total}} · Connected {{connected}}",
+    "scope": "Only regular SSH sessions are counted. Dedicated forwarding, mount and proxy sessions stay open.",
+    "disconnected": "Disconnected",
+    "confirmConnect": "Confirm connect",
+    "confirmDisconnect": "Confirm disconnect",
+    "connectWarning": "Open one terminal per listed host using its configured authentication and any saved credentials? Only trusted host keys are accepted.",
+    "disconnectWarning": "Close the listed SSH sessions? This closes their tabs and can interrupt running commands and file transfers. Save your work first.",
+    "recover": "Connect individually to review a host key or supply missing credentials.",
+    "queued": "Queued",
+    "running": "In progress",
+    "stopped": "Stopped",
+    "success": "Succeeded",
+    "progress": "Processed {{done}} / {{total}} · Failed {{failed}}",
+    "closed": "Closed {{closed}} / {{total}}",
+    "stop": "Stop queued hosts",
+    "doubleClickMonitor": "Double-click to open this host's monitor",
+    "back": "Back to overview"
+  },
   "connections": {
     "search": "Search sessions…",
     "selected_one": "{{count}} selected",
@@ -2953,6 +3632,7 @@
     "history": "Status history",
     "historyHint": "History is kept only for this app run: up to 30 ended sessions and 20 events per session. No terminal content is recorded.",
     "recent": "Recently ended",
+    "reconnect": "Reconnect",
     "events": {
       "connected": "Connection established",
       "disconnecting": "Close requested",
@@ -3179,7 +3859,7 @@
     },
     "panels": {
       "title": "Panel position and state",
-      "hint": "Reset floating geometry, pinning, visibility, sidebar placement and floating workspace layout. Background tasks default to the bottom right."
+      "hint": "Reset floating geometry, pinning, panel visibility, sidebar icons and placement, and floating workspace layout. Background tasks default to the bottom right."
     },
     "typography": {
       "title": "Fonts and font sizes",
@@ -3191,7 +3871,7 @@
     },
     "files": {
       "title": "File view habits",
-      "hint": "Clear per-location column widths, sorting, grouping, split ratios and preview presentation. Reopen views to apply."
+      "hint": "Clear per-location column widths, sorting, grouping, split ratios and preview presentation. Reopen views to apply. Remote folder favorites are cleared immediately."
     },
     "workspace": {
       "title": "Open paths and panels",
@@ -3217,6 +3897,7 @@
       "paths": "File paths",
       "tabs": "Tabs",
       "navigation": "Sidebar selection",
+      "hiddenActivityItems": "Hidden sidebar icons",
       "floating": "Workspace floating panels",
       "presentation": "Presentation",
       "bounds": "Position and size",
@@ -3255,5 +3936,143 @@
     "resize": "Resize {{name}} · arrow keys adjust width and height · Escape cancels dragging",
     "moved": "{{name}} moved",
     "saveError": "Could not save the monitor layout. Check local storage and try again."
+  },
+  "connectionClients": {
+    "title": "External connection clients",
+    "description": "Choose clients for SSH, VNC, TELNET, RDP and serial. Executable paths are saved on this computer.",
+    "protocol": "Protocol",
+    "methods": {
+      "ssh": "SSH",
+      "vnc": "VNC",
+      "telnet": "TELNET",
+      "rdp": "RDP"
+    },
+    "detected": "Detected {{client}}",
+    "invalid": "Selected {{client}} executable is unavailable. Choose it again or restore automatic detection.",
+    "missing": "{{client}} was not detected.",
+    "guideSource": "Installation or support instructions: {{source}}",
+    "installSource": "Confirm the client, source and operation before installing with {{source}}.",
+    "detect": "Detect again",
+    "choose": "Choose and use executable",
+    "automatic": "Use automatic detection",
+    "install": "Install client…",
+    "installing": "Starting installation…",
+    "installFailed": "Could not complete the installation request. Check the source and try again.",
+    "openGuide": "Open official guide…",
+    "guideOpened": "Official guide opened. Detect again after installing the client.",
+    "externalSsh": "Use an external SSH client for this connection",
+    "checking": "Checking client…",
+    "started": "Installation started. Follow package manager prompts, then detect again.",
+    "externalRdp": "Use an external RDP client for this connection",
+    "externalVnc": "Use an external VNC client for this connection"
+  },
+  "rdp": {
+    "persist": "Save as host defaults",
+    "persistForLater": "These changes require a reconnect. Turn this on to apply them the next time you connect.",
+    "sessionOnly": "Changes apply only to this session unless saved as defaults.",
+    "devices": "Devices and input",
+    "sendCtrlAltDelete": "Send Ctrl+Alt+Del",
+    "title": "RDP desktop",
+    "open": "Open desktop",
+    "embeddedHint": "Open the remote desktop in a Tunnelde tab.",
+    "signIn": "Sign in to the remote desktop",
+    "domain": "Domain (optional)",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "reconnectProgress": "Attempt {{attempt}} of {{maximum}}",
+    "resizeStalled": "The remote desktop hasn’t switched to {{width}} × {{height}}. Reconnect at this resolution?",
+    "retryResize": "Reconnect",
+    "reconnectionFailed": "Could not reconnect. Sign in again to retry.",
+    "reconnectCertificateRequired": "The server certificate needs review. Sign in again to verify it.",
+    "connecting": "Connecting…",
+    "desktop": "Remote desktop",
+    "keyboardInput": "Remote desktop keyboard input",
+    "toolbar": "Remote desktop toolbar",
+    "keyboardToolbarHint": "Ctrl+Alt+Home to return to toolbar",
+    "credentialsRequired": "Enter a username and password.",
+    "invalidCredentials": "Check the username, domain and password.",
+    "invalidInput": "The desktop input or size is invalid.",
+    "connectionFailed": "Could not connect. Check the server, network and sign-in details.",
+    "frameUnavailable": "The desktop is unavailable. Reconnect to try again.",
+    "alreadyConnected": "This desktop session is already connecting or connected.",
+    "sessionLimit": "Close another desktop before opening more connections.",
+    "certificateRequired": "Verify the server certificate before reconnecting.",
+    "certificateUnknown": "Unverified server certificate",
+    "certificateChanged": "Server certificate changed",
+    "certificateHint": "Verify this SHA-256 fingerprint with the administrator of {{host}} on port {{port}}. After approval, the connection continues with the credentials you entered.",
+    "fingerprint": "Certificate fingerprint",
+    "previousFingerprint": "Previous fingerprint",
+    "trustCertificate": "Trust certificate",
+    "replaceCertificate": "Replace trusted certificate",
+    "certificateStale": "The certificate review expired. Connect again to review the current certificate.",
+    "status": {
+      "reconnecting": "Reconnecting…",
+      "connected": "Connected",
+      "connecting": "Connecting",
+      "disconnected": "Disconnected",
+      "error": "Connection failed",
+      "probing": "Checking server certificate"
+    },
+    "resolution": "Resolution",
+    "followWindow": "Follow window",
+    "advancedSettings": "Advanced RDP settings",
+    "advancedHint": "Expand for display and transport options.",
+    "restoreDefaults": "Restore defaults",
+    "reconnectSettingsTitle": "Apply connection settings?",
+    "reconnectSettingsHint": "These connection settings take effect after reconnecting. Reconnect now or keep them for the next connection.",
+    "saveForLater": "Save, reconnect later",
+    "saveAndReconnect": "Save and reconnect now",
+    "profileSaveFailed": "Could not save RDP host settings. {{error}}",
+    "customResolution": "Custom resolution",
+    "presetResolution": "Preset resolution",
+    "customWidth": "Custom width",
+    "customHeight": "Custom height",
+    "colorDepth": "Color depth",
+    "bits": "{{count}}-bit",
+    "connectionSpeed": "Connection speed",
+    "clipboardSync": "Clipboard synchronization",
+    "clipboardHint": "Allow text and clipboard data to move between local and remote desktops.",
+    "redirectPrinters": "Printer redirection",
+    "printerHint": "Make local printers available in the remote session.",
+    "bitmapCache": "Persistent bitmap cache",
+    "bitmapCacheHint": "Reuse cached graphics when reconnecting.",
+    "desktopComposition": "Desktop composition",
+    "desktopCompositionHint": "Allow remote visual composition effects.",
+    "applicationShortcuts": "Application key combinations",
+    "applicationShortcutsHint": "Send Ctrl, Alt and Meta combinations to the remote desktop.",
+    "cursorMode": "Cursor display",
+    "cursorModes": {
+      "remote": "Show remote cursor",
+      "local": "Show local cursor",
+      "both": "Show both cursors"
+    },
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "speeds": {
+      "modem": "Modem",
+      "broadband": "Broadband",
+      "lan": "LAN"
+    }
+  },
+  "vnc": {
+    "title": "VNC desktop",
+    "disconnected": "Disconnected",
+    "connecting": "Connecting",
+    "connected": "Connected",
+    "error": "Connection failed",
+    "connectionFailed": "Could not connect to the VNC desktop. Check the address, authentication and server settings.",
+    "alreadyConnected": "This VNC desktop is already connected.",
+    "sessionLimit": "Up to eight VNC desktops can be open at once.",
+    "busy": "The VNC connection is busy.",
+    "fit": "Fit to view",
+    "disconnect": "Disconnect",
+    "username": "Username (if required)",
+    "password": "Password (if required)",
+    "target": "Authentication target",
+    "transportHint": "Use a trusted network or an SSH tunnel. Some VNC authentication modes do not encrypt desktop traffic.",
+    "connect": "Connect",
+    "verifyServer": "Verify this server’s SHA-256 public-key fingerprint before continuing.",
+    "trustOnce": "Trust for this connection",
+    "desktop": "Remote VNC desktop"
   }
 }

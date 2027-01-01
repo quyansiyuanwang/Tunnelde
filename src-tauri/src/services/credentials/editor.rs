@@ -3,6 +3,7 @@
 //! DTOs and ordinary domain services remain unchanged.
 use super::*;
 use serde::{Deserialize, Serialize};
+use tauri::Emitter;
 
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase", deny_unknown_fields)]
@@ -37,6 +38,14 @@ impl CredentialChange {
     }
 }
 
+#[derive(Clone, Copy, Deserialize, Default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) enum HostScope {
+    #[default]
+    Main,
+    Forwarding,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct HostEdit {
@@ -44,6 +53,9 @@ pub(crate) struct HostEdit {
     pub(crate) input: crate::models::HostInput,
     pub(crate) route: crate::network::ConnectionRoute,
     pub(crate) credential: CredentialChange,
+    #[serde(default)]
+    pub(crate) scope: HostScope,
+    desktop: Option<desktop::EditorOptions>,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -55,23 +67,47 @@ pub(crate) struct HostSaved {
 /// The actual editor persistence boundary, also exercised with a controlled OS
 /// adapter in service regressions. Cancellation and all companion rows share
 /// the owning transaction; an invalid route cannot leave a newly saved host.
+fn persist_host_scoped(
+    conn: &rusqlite::Connection,
+    id: Option<&str>,
+    draft: &crate::models::HostDraft,
+    route: &crate::network::ConnectionRoute,
+    desktop: Option<&desktop::EditorOptions>,
+    scope: HostScope,
+    admit: impl FnOnce() -> AppResult<()>,
+) -> AppResult<(crate::models::Host, authority::HostAuthority)> {
+    crate::db::atomic(conn, |conn| {
+        admit()?;
+        if let Some(options) = desktop {
+            options.check(conn, id)?;
+        }
+        let db_scope = match scope {
+            HostScope::Main => crate::db::hosts::HostScope::Main,
+            HostScope::Forwarding => crate::db::hosts::HostScope::Forwarding,
+        };
+        let host = match id {
+            Some(id) => crate::db::hosts::update_host_in_scope(conn, id, draft, db_scope)?,
+            None => crate::db::hosts::create_host_in_scope(conn, draft, db_scope)?,
+        };
+        crate::network::save_route_at(conn, &host.id, route)?;
+        if let Some(options) = desktop {
+            options.persist(conn, &host)?;
+        }
+        let authority = authority::HostAuthority::capture(conn, &host.id)?;
+        Ok((host, authority))
+    })
+}
+
+#[cfg(test)]
 fn persist_host(
     conn: &rusqlite::Connection,
     id: Option<&str>,
     draft: &crate::models::HostDraft,
     route: &crate::network::ConnectionRoute,
+    desktop: Option<&desktop::EditorOptions>,
     admit: impl FnOnce() -> AppResult<()>,
 ) -> AppResult<(crate::models::Host, authority::HostAuthority)> {
-    crate::db::atomic(conn, |conn| {
-        admit()?;
-        let host = match id {
-            Some(id) => crate::db::hosts::update_host(conn, id, draft)?,
-            None => crate::db::hosts::create_host(conn, draft)?,
-        };
-        crate::network::save_route_at(conn, &host.id, route)?;
-        let authority = authority::HostAuthority::capture(conn, &host.id)?;
-        Ok((host, authority))
-    })
+    persist_host_scoped(conn, id, draft, route, desktop, HostScope::Main, admit)
 }
 
 fn apply_host<P: native::Platform>(
@@ -98,15 +134,38 @@ fn apply_host<P: native::Platform>(
 pub(crate) async fn host_editor_save(app: AppHandle, edit: HostEdit) -> AppResult<HostSaved> {
     edit.credential.validate()?;
     let draft = edit.input.validate()?;
+    if matches!(edit.scope, HostScope::Forwarding) && draft.protocol != "ssh" {
+        return Err(crate::error::AppError::validation("host.invalidProtocol"));
+    }
+    if (draft.protocol != "ssh"
+        && (!edit.route.jump_hosts.is_empty() || !edit.route.proxy.is_empty()))
+        || (!matches!(draft.protocol.as_str(), "ssh" | "rdp" | "vnc")
+            && !matches!(&edit.credential, CredentialChange::Keep))
+    {
+        return Err(crate::error::AppError::validation("host.invalidProtocol"));
+    }
     let cleanup_app = app.clone();
     let result = checked(move |job| {
         let state = app.state::<AppState>();
         let (host, authority) = state.db.with(|conn| {
-            persist_host(conn, edit.id.as_deref(), &draft, &edit.route, || {
-                job.commit()
-            })
+            persist_host_scoped(
+                conn,
+                edit.id.as_deref(),
+                &draft,
+                &edit.route,
+                edit.desktop.as_ref(),
+                edit.scope,
+                || job.commit(),
+            )
         })?;
-        crate::services::hosts::service(&app, &state).published_save(&host, edit.id.is_none());
+        if matches!(edit.scope, HostScope::Main) {
+            crate::services::hosts::service(&app, &state).published_save(&host, edit.id.is_none());
+        } else {
+            let _ = app.emit(
+                "plugin://domain-changed",
+                serde_json::json!({"domain":"forwardingHosts"}),
+            );
+        }
         // Return committed fields even when Keychain persistence fails. The UI
         // can retry the same saved host instead of creating a duplicate.
         let credential_error = apply_host(

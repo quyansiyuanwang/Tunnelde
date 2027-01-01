@@ -2,10 +2,11 @@ import { HOST_SEARCH_FIELDS } from "@/lib/search/definitions";
 import type { Host } from "@/lib/api/types";
 import {
   matchesSearch,
-  matchesSearchNumber,
+  matchesSearchNumberPrefix,
   parseSearchQuery,
   searchFilterCompletion,
   searchText,
+  type SearchFields,
   type SearchQuery,
 } from "@/lib/search/query";
 
@@ -29,27 +30,32 @@ export function parseHostQuery(query: string): HostQuery {
 }
 
 export function matchesHostQuery(host: Host, query: HostQuery): boolean {
-  const tags = host.tags.map((tag) => tag.toLocaleLowerCase());
   const haystack = [
     host.name,
     host.host,
     host.username,
     host.source?.label ?? "",
     host.source?.pluginName ?? "",
+    host.protocol ?? "ssh",
     ...host.tags,
   ]
     .join("\n")
     .toLocaleLowerCase();
-  return matchesSearch(query, haystack, {
-    tag: tags,
+  return matchesSearch(query, haystack, hostSearchFields(host));
+}
+
+export function hostSearchFields(host: Host): SearchFields {
+  return {
+    tag: host.tags.map((tag) => tag.toLocaleLowerCase()),
     is: [...(host.favorite ? ["favorite"] : []), host.source ? "discovered" : "saved"],
     source: host.source ? [host.source.id, host.source.label] : [],
     plugin: host.source?.pluginId,
     name: (value) => searchText(host.name).includes(value),
     host: (value) => searchText(host.host).includes(value),
     user: host.username,
-    port: (value) => matchesSearchNumber(host.port, value),
-  });
+    port: (value) => host.protocol !== "serial" && matchesSearchNumberPrefix(host.port, value),
+    protocol: [host.protocol ?? "ssh"],
+  };
 }
 
 export function tagCompletion(query: string): { start: number; value: string } | null {

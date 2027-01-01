@@ -1,81 +1,138 @@
 .forwarding-panel {
-  display: flex;
-  flex-direction: column;
+  container: forwarding-list / inline-size;
   height: 100%;
-  min-height: 0;
 }
-.forwarding-panel__content {
+.forwarding-window {
+  container: forwarding-window / inline-size;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex-wrap: wrap;
+}
+.forwarding-window.has-selection > .forwarding-panel {
+  flex: none;
+  width: clamp(240px, 32%, 400px);
+  border-inline-end: 1px solid var(--td-border);
+}
+.forwarding-panel__detail {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
   overflow: auto;
-  min-height: 0;
-  padding: 0;
+  padding: 10px 12px 18px;
 }
-.forwarding-panel__host {
-  container-type: inline-size;
+@container forwarding-window (max-width: 640px) {
+  .forwarding-window.has-selection > .forwarding-panel {
+    width: 100%;
+    height: min(38%, 230px);
+    border-inline-end: none;
+    border-bottom: 1px solid var(--td-border);
+  }
+  .forwarding-panel__detail {
+    flex: none;
+    width: 100%;
+    height: calc(100% - min(38%, 230px));
+  }
 }
 .forwarding-panel__error,
 .forwarding-panel__loading {
   margin: 0;
-  padding: 12px 16px;
+  padding: 8px 14px;
   color: var(--td-muted);
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .forwarding-panel__error {
+  flex: none;
+  max-height: 24%;
+  overflow: auto;
   color: var(--td-red);
 }
-.forwarding-panel__host {
-  border-bottom: 1px solid var(--td-border);
+.forwarding-panel__error p {
+  margin: 0;
 }
 .forwarding-panel__host-button {
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-  padding: 7px 10px;
-  border: 0;
-  color: inherit;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-.forwarding-panel__host-button:hover,
-.forwarding-panel__host-button[aria-expanded="true"] {
-  background: var(--td-hover);
-}
-.forwarding-panel__host-button span {
+  gap: 8px;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
 }
-.forwarding-panel__host-button small {
-  white-space: nowrap;
-  color: var(--td-muted);
+.forwarding-panel__host {
+  cursor: pointer;
 }
-.forwarding-panel__host-button small.is-running {
-  color: var(--td-green);
-}
-.forwarding-panel__host > .forwarding,
-.forwarding-panel__host > .proxy-section {
-  padding: 12px;
-}
-.forwarding-panel__host > .proxy-section {
-  border-top: 1px solid var(--td-border);
-}
-
-.forwarding-panel__host-button svg {
-  flex: none;
-  color: var(--td-muted);
-}
-.forwarding-panel__chevron {
-  transition: transform 120ms ease;
-}
-.forwarding-panel__host-button[aria-expanded="true"] .forwarding-panel__chevron {
-  transform: rotate(90deg);
-}
-.forwarding-panel__host-button:focus-visible {
+.forwarding-panel__host:has(.forwarding-panel__host-button:focus-visible),
+.forwarding-panel .group-row:focus-visible {
   outline: 1px solid var(--td-accent);
   outline-offset: -1px;
+}
+.forwarding-panel__host-button:focus-visible {
+  outline: none;
+}
+.forwarding-panel__running,
+.forwarding-panel__pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font: 11px var(--td-mono);
+  color: var(--td-green);
+}
+.forwarding-panel__running::before,
+.forwarding-panel__pending::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.forwarding-panel__pending {
+  color: var(--td-orange);
+}
+.forwarding-panel__run,
+.forwarding-panel__add {
+  display: inline-flex;
+  flex: none;
+}
+.forwarding-panel .tree-section__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding-inline-end: 4px;
+}
+.forwarding-panel .host-table__cell--name .host-row__heading {
+  flex: 1;
+}
+@container forwarding-list (max-width: 280px) {
+  .forwarding-panel__host,
+  .forwarding-panel__host-button,
+  .forwarding-panel .group-row {
+    gap: 4px;
+  }
+  .forwarding-panel__host .host-row__fields {
+    gap: 1px 6px;
+  }
+}
+.forwarding-panel__batch {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.forwarding-panel__batch .td-menu__trigger {
+  width: 18px;
+}
+.forwarding-panel__error > button {
+  float: inline-end;
 }

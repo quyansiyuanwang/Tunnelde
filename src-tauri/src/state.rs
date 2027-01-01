@@ -27,6 +27,7 @@ pub struct AppState {
     pub http_clients: crate::network::HttpClients,
     pub update: UpdateService,
     pub ssh: SshManager,
+    pub(crate) vnc: crate::platform::vnc::Registry,
     pub forwards: crate::ssh::forward::ForwardRegistry,
     pub proxy: crate::services::proxy::runtime::Registry,
     pub(crate) forward_starts: crate::services::forwarding::start::ManagerState,
@@ -90,7 +91,7 @@ impl AppState {
 }
 
 pub fn init(app: &AppHandle) -> AppResult<()> {
-    let vault = crate::vault::Vault::new(&app.config().identifier)?;
+    let mut vault = crate::vault::Vault::new(&app.config().identifier)?;
     let override_dir = std::env::var_os("TUNNELDE_DATA_DIR").map(PathBuf::from);
     let data_dir = match &override_dir {
         Some(path) => path.clone(),
@@ -122,6 +123,7 @@ pub fn init(app: &AppHandle) -> AppResult<()> {
     let db_path = storage
         .dir(crate::storage::layout::Category::Database)
         .join("tunnelde.db");
+    let fresh = !db_path.exists();
     let database = Database::open(&db_path).inspect_err(|error| {
         tracing::error!(
             %error,
@@ -131,6 +133,7 @@ pub fn init(app: &AppHandle) -> AppResult<()> {
         );
     })?;
 
+    vault.attach(database.clone(), fresh)?;
     let credentials = crate::services::credentials::Runtime::initialize(&database, &vault)?;
     crate::storage::relocate_key_references(&database, &storage)?;
     let plugins_dir = storage
@@ -167,6 +170,7 @@ pub fn init(app: &AppHandle) -> AppResult<()> {
         http_clients: Default::default(),
         update: UpdateService::new(version),
         ssh: SshManager::default(),
+        vnc: Default::default(),
         forwards: crate::services::forwarding::registry(app),
         proxy: crate::services::proxy::runtime::Registry::default(),
         forward_starts: Default::default(),
@@ -190,5 +194,7 @@ pub fn init(app: &AppHandle) -> AppResult<()> {
     });
 
     crate::services::credentials::schedule_cleanup(app);
+    crate::vault::secure::lease::install(app.state::<AppState>().vault.security());
+    crate::vault::secure::commands::watch(app);
     Ok(())
 }

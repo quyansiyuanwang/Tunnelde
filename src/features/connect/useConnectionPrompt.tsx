@@ -6,7 +6,7 @@ import {
   type SshConnectRequest,
   type SshSession,
 } from "@/lib/api/types";
-import { toast } from "@/store/toasts";
+import { toast } from "@/store/ui/toasts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { STATUS_KEYS, type ConnectionPromptProps } from "./ConnectionPrompt";
@@ -157,8 +157,8 @@ export function useConnectionPrompt({
     }
   };
   const setup = intent === "installKey" && !host.source;
-  const unsupported = !setup && host.authMethod === "agent";
-  const interactive = setup || (host.authMethod !== "key" && !unsupported);
+  const unsupported = !!host.source && host.authMethod === "agent";
+  const interactive = setup || (host.authMethod !== "key" && host.authMethod !== "agent");
   const hasCredentials = !interactive || password.length > 0 || saved;
   const canConnect =
     !reviewChanged &&
@@ -245,8 +245,8 @@ export function useConnectionPrompt({
     try {
       session = await services.connect({
         hostId: host.id,
-        background: after === "background",
-        purpose,
+        background: after === "background" || after === "monitor",
+        purpose: purpose ?? (after === "monitor" ? "monitor" : undefined),
         jumpCredentials,
         password: interactive ? password || null : null,
         passphrase: interactive ? null : passphrase || null,

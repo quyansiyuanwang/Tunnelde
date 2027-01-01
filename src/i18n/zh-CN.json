@@ -1,4 +1,380 @@
 {
+  "tour": {
+    "title": "新手教程",
+    "contents": "目录",
+    "search": "按功能或操作搜索教程",
+    "placeholder": "搜索 SSH、信任主机、转发…",
+    "start": "开始漫游",
+    "resume": "继续学习",
+    "fromStart": "从头开始",
+    "description": "可直接操作高亮区域。点 × 关闭教程，停留在当前页面。",
+    "overview": "{{chapters}} 章 · {{steps}} 步",
+    "stepCount": "共 {{total}} 步",
+    "progress": "第 {{current}} / {{total}} 步",
+    "back": "上一步",
+    "next": "下一步",
+    "nextChapter": "下一章",
+    "finish": "完成",
+    "exit": "关闭教程，留在当前页",
+    "returnToPage": "退出并返回原页",
+    "noTarget": "当前窗口未显示此控件。你可以按上方路径找到它，或继续漫游。",
+    "fallback": "已标出入口。按上方路径即可找到这项功能。",
+    "noMatches": "没有匹配的教程。试试协议名、功能名或操作。",
+    "results": "搜索结果 · {{total}}",
+    "startChapter": "开始本章",
+    "needsHost": "添加 SSH 主机后即可操作。你也可以先继续阅读。",
+    "needsSession": "打开 SSH 终端或文件浏览器后即可看到相关控件。暂时不连接也可以继续阅读。",
+    "needsForward": "添加或选择转发主机后即可查看规则。",
+    "aliases": {
+      "quickConnect": "快速连接",
+      "sshAddress": "SSH 连接",
+      "auth": "私钥"
+    },
+    "chapters": {
+      "workspace": "认识工作台",
+      "hosts": "管理主机",
+      "ssh": "首次连接 SSH",
+      "desktop": "远程桌面与设备",
+      "terminal": "终端与会话",
+      "files": "SFTP 与文件编辑",
+      "monitor": "监控服务器",
+      "forward": "端口转发",
+      "plugins": "插件市场",
+      "security": "信任与安全",
+      "settings": "个性化设置",
+      "maintenance": "备份与维护"
+    },
+    "steps": {
+      "activity": {
+        "title": "认识活动栏",
+        "body": "点击图标打开主机、转发、后台任务或插件。右键点击活动栏可以找回隐藏的图标。"
+      },
+      "palette": {
+        "title": "查找命令与文件",
+        "body": "用 > 查命令、@ 查主机、% 搜文件内容。去掉前缀可查找文件和已打开的标签页。在命令模式搜索“新手教程”可再次打开这里。"
+      },
+      "tabs": {
+        "title": "保留标签页与分屏",
+        "body": "双击预览标签页可保持打开。右键点击标签页可以分屏或置顶，拖到窗格边缘可以调整布局。"
+      },
+      "panels": {
+        "title": "停靠与浮动面板",
+        "body": "右键点击面板图标可查看移动选项。你可以将面板停靠在工作区内或让它浮动。隐藏面板与停止任务是两个独立操作。"
+      },
+      "quickConnect": {
+        "title": "临时连接设备",
+        "body": "从欢迎页或命令面板打开“连接方式”。选择协议，填写目标或选择串口，核对后再连接。"
+      },
+      "addHost": {
+        "title": "新建或导入主机",
+        "body": "点击加号新建主机，也可以导入 SSH 配置或主机导出文件。导入前先预览并核对条目。"
+      },
+      "groups": {
+        "title": "分组、标签与收藏",
+        "body": "在这里新建分组。编辑主机时，展开“分组、标签与备注”可指定分组、添加标签或收藏主机。"
+      },
+      "filterHosts": {
+        "title": "筛选已保存的主机",
+        "body": "输入名称或地址即可查找。试试 @protocol:rdp 筛选远程桌面，也可以打开筛选菜单组合多个条件。"
+      },
+      "exportHosts": {
+        "title": "安全导出主机",
+        "body": "勾选需要导出的主机。包含密码或私钥时必须加密，请将导出密码与文件分开保管。"
+      },
+      "sshAddress": {
+        "title": "填写 SSH 地址",
+        "body": "选择 SSH，给主机取名并填写地址。默认端口是 22，若管理员提供了其他端口，请按实际情况填写。"
+      },
+      "auth": {
+        "title": "选择 SSH 认证方式",
+        "body": "填写远端用户名，按服务器要求选择密码、私钥等认证方式。请妥善保管私钥，不要分享给他人。"
+      },
+      "jump": {
+        "title": "设置代理与跳板机",
+        "body": "展开“代理与跳板”。按需选择代理，或按连接顺序添加已保存的 SSH 跳板主机。连接前逐台核对身份。"
+      },
+      "save": {
+        "title": "保存并核对主机密钥",
+        "body": "保存主机，或点旁边的箭头选择“保存并连接”。首次连接时，通过可信渠道核对 SSH 密钥指纹。不一致时请取消连接。"
+      },
+      "rdp": {
+        "title": "连接 RDP 远程桌面",
+        "body": "选择 RDP，填写地址、端口（通常为 3389）、用户名和需要的域。信任证书前，先通过可信渠道核对指纹。"
+      },
+      "display": {
+        "title": "调整 RDP 显示与设备",
+        "body": "展开 RDP 高级设置，选择分辨率、颜色深度，配置剪贴板同步和打印机重定向。只开启确实需要的共享项。"
+      },
+      "vnc": {
+        "title": "打开 VNC 桌面",
+        "body": "选择 VNC，填写服务器地址和端口，常用端口为 5900。可按需开启“适应视图”。请使用可信网络或 SSH 隧道。"
+      },
+      "legacy": {
+        "title": "使用 Telnet 或串口",
+        "body": "连接本地设备时选择“串口”，核对设备、波特率和校验位。Telnet 明文传输数据，请勿用于敏感信息。"
+      },
+      "clients": {
+        "title": "选择连接客户端",
+        "body": "临时连接可从欢迎页打开“连接方式”。需要调用其他应用时，在网络与代理设置中配置外部客户端。"
+      },
+      "shell": {
+        "title": "打开终端",
+        "body": "双击已保存的 SSH 主机建立连接。终端工具栏可调整字体、打开文件和监控。执行命令前请核对目标主机。"
+      },
+      "history": {
+        "title": "复用历史命令",
+        "body": "点击终端工具栏的“历史”并搜索命令。单击会填入输入行，双击会立即执行。"
+      },
+      "alias": {
+        "title": "重命名终端标签页",
+        "body": "右键点击终端标签页可设置临时别名。别名随标签页关闭而失效，已保存的主机名称保持不变。"
+      },
+      "sessions": {
+        "title": "管理连接与重新连接",
+        "body": "点击状态栏的连接数查看活动会话。在“最近结束的会话”中，可为已保存的 SSH 主机重新建立会话。"
+      },
+      "clipboard": {
+        "title": "设置终端复制与粘贴",
+        "body": "选择是否在选中文本时自动复制，并设置右键操作。把命令粘贴到终端后，先核对内容再执行。"
+      },
+      "browse": {
+        "title": "用 SFTP 浏览远端文件",
+        "body": "右键点击已保存的 SSH 主机并选择“文件”，也可从已连接的终端打开。在操作前确认本地和远端窗格。"
+      },
+      "transfer": {
+        "title": "上传、下载与跳过冲突",
+        "body": "选中文件后上传、下载，或在窗格间拖放。核对目标路径，遇到同名文件时可选“跳过同名并继续”保留原文件。"
+      },
+      "favorite": {
+        "title": "收藏远端目录",
+        "body": "在已保存的 SSH 主机上打开远端目录，从路径栏的“目录收藏”中收藏当前目录。下次可从这台主机的收藏中直达。"
+      },
+      "edit": {
+        "title": "预览与编辑文本",
+        "body": "从文件的右键菜单选择“编辑文本”。保存前确认路径，若文件已被其他程序修改，请先核对冲突。"
+      },
+      "tasks": {
+        "title": "跟踪后台传输",
+        "body": "打开后台任务查看传输进度或失败原因。展开传输项可定位来源或目标目录，移除任务前请核对所选项。"
+      },
+      "limits": {
+        "title": "限制文件传输速度",
+        "body": "在“文件”中分别设置上传和下载限速。新限速也适用于正在进行的传输。填写 0 表示不限速。"
+      },
+      "overview": {
+        "title": "查看服务器总览",
+        "body": "从主机面板打开总览，比较已连接主机的 CPU、内存和磁盘数据。双击卡片可查看单台服务器的监控。"
+      },
+      "metrics": {
+        "title": "监控单台服务器",
+        "body": "右键点击已保存的 SSH 主机，选择“打开监控”。调整卡片布局，对比负载、磁盘读写和网络流量变化。"
+      },
+      "processes": {
+        "title": "按端口找进程",
+        "body": "从终端工具栏打开“进程”。用 @port:443 或 @protocol:tcp 查找监听进程。终止前核对进程身份。"
+      },
+      "batch": {
+        "title": "核对批量命令",
+        "body": "在服务器总览中选择已保存的 SSH 主机，点击“批量命令”。确认执行前，逐一核对目标和完整命令。"
+      },
+      "forwardHost": {
+        "title": "准备转发主机",
+        "body": "在转发面板新建主机，或导入已保存的 SSH 主机。转发使用独立副本，点击它即可查看转发规则。"
+      },
+      "local": {
+        "title": "本地转发访问远端服务",
+        "body": "在转发主机中添加规则，选择“访问远端服务”。本地监听地址可用 127.0.0.1，目标填写 SSH 服务器能访问的服务地址和端口。"
+      },
+      "remote": {
+        "title": "远程转发共享本机服务",
+        "body": "选择“共享本机服务”，设置远端监听端口和本机服务地址。无需让其他设备访问时，使用回环地址监听。"
+      },
+      "runRules": {
+        "title": "启停转发规则与分组",
+        "body": "启动规则或转发组前核对监听地址。编辑运行中的规则前请先停止，并检查自动启动和失败重试选项。"
+      },
+      "proxy": {
+        "title": "配置代理转发",
+        "body": "选择转发主机，在“代理转发”中新建代理组。选择 SOCKS5、HTTP 或混合端口，启动前核对监听地址和路由规则。"
+      },
+      "market": {
+        "title": "在市场查找插件",
+        "body": "打开“插件市场”标签页，按名称或标签查找插件。点击结果，安装前核对来源、版本和请求的权限。"
+      },
+      "installed": {
+        "title": "管理已安装插件",
+        "body": "在“已安装”中启用或禁用插件，到“更新”查看可用版本。升级前请检查是否新增权限。"
+      },
+      "assistants": {
+        "title": "使用 AI 助手",
+        "body": "在市场查找兼容的助手插件并核对权限。初始化前，选择在本地或 SSH 主机上运行。请勿将凭据粘贴到对话中。"
+      },
+      "mounts": {
+        "title": "通过 SSHFS 挂载目录",
+        "body": "在市场查找 SSHFS 挂载插件。从插件面板选择已连接的主机、远端目录和空的本地挂载点。断开连接前请先解除挂载。"
+      },
+      "permissions": {
+        "title": "检查插件权限与来源",
+        "body": "在插件设置中检查安全授权、受限模式和市场来源。只授予你了解并确实需要的权限。"
+      },
+      "trusted": {
+        "title": "检查已信任主机",
+        "body": "展开“已信任主机”。SSH 密钥与 RDP 证书分开列出。遇到指纹变化时，请先通过独立渠道确认原因，再决定是否移除旧记录。"
+      },
+      "vault": {
+        "title": "选择凭据存储方式",
+        "body": "查看已保存凭据的保护方式。切换存储模式前，先预览迁移范围并核对受影响的条目。"
+      },
+      "lock": {
+        "title": "配置应用保护与锁定",
+        "body": "设置应用密码并选择锁定时机。确认前请将恢复资料妥善保存在应用之外，确保锁定后仍能取用。"
+      },
+      "totp": {
+        "title": "绑定验证器",
+        "body": "开启应用保护后，绑定 TOTP 验证器，核对验证码，并妥善保存一次性备用码。"
+      },
+      "preferences": {
+        "title": "快速查找设置",
+        "body": "输入名称搜索，或仅显示已修改的设置。选择分类可逐项浏览。大部分更改自动保存，修改前先确认当前值。"
+      },
+      "background": {
+        "title": "在后台保留会话",
+        "body": "查看后台运行时释放窗口资源的选项。关闭到托盘后，SSH 会话与传输可继续运行。退出应用会结束这些任务。"
+      },
+      "lightweight": {
+        "title": "用轻量模式节省资源",
+        "body": "轻量模式使用 CPU 渲染终端，停止预加载目录并降低监控采样频率。关闭后会恢复原有偏好。"
+      },
+      "appearance": {
+        "title": "调整语言与外观",
+        "body": "在“通用”中选择界面语言，在“外观”中调整主题、字体、强调色和密度。"
+      },
+      "shortcuts": {
+        "title": "检查快捷键冲突",
+        "body": "找到目标命令，录入组合键，查看焦点位于终端或编辑器时的响应，再决定是否调整绑定。"
+      },
+      "network": {
+        "title": "配置网络与代理",
+        "body": "选择默认线路，也可为特定功能指定代理配置。使用“测试连接”检查所选线路。"
+      },
+      "habits": {
+        "title": "管理布局与使用习惯",
+        "body": "展开分类查看已记住的窗口、面板和文件视图。重置前核对生效范围及影响，再确认操作。"
+      },
+      "profiles": {
+        "title": "保存设置方案",
+        "body": "将当前偏好另存为具名方案，方便切换。也可以从文件导入设置，应用前先检查变更。"
+      },
+      "backup": {
+        "title": "备份与恢复",
+        "body": "选择设置或已保存的主机、存储服务和备份口令。请妥善保管口令，恢复前先检查备份内容。"
+      },
+      "storage": {
+        "title": "查看与迁移本地数据",
+        "body": "展开存储位置，查看数据和日志所在的目录。更换位置前请先备份，并在重启前核对迁移计划。"
+      },
+      "output": {
+        "title": "查看输出与诊断日志",
+        "body": "从状态栏打开“输出”。选择频道，按日志级别筛选并查看最近消息。分享日志前请移除敏感信息。"
+      },
+      "updates": {
+        "title": "检查更新与版本记录",
+        "body": "查看当前更新通道和版本记录。准备好后手动检查更新，重启前请保存工作。"
+      }
+    }
+  },
+  "appSecurity": {
+    "title": "安全",
+    "loading": "正在载入安全设置…",
+    "mainWindowHint": "请在主窗口更改凭据存储和解锁设置。",
+    "openMain": "打开主窗口",
+    "storage": "凭据存储",
+    "mode": "凭据读取模式",
+    "original": "原凭据读取模式",
+    "originalHint": "系统凭据库分别管理每条已保存的凭据。macOS 更新应用后可能逐条弹出授权提示。",
+    "unified": "新凭据读取模式",
+    "unifiedHint": "Tunnelde 用同一把密钥加密已保存的凭据。应用保护关闭时，macOS 每次运行最多会为读取这把密钥弹出一次授权提示。",
+    "migrationHint": "Tunnelde 会逐条验证新位置的凭据，再切换模式。迁移期间，macOS 可能要求逐条授权访问旧凭据。",
+    "preview": "查看迁移范围",
+    "previewCount": "待检查的凭据：{{count}} 条",
+    "migrate": "开始迁移",
+    "migrationProgress": "已处理 {{completed}} 条，还有 {{pending}} 条待复制",
+    "resumeMigration": "继续迁移",
+    "pauseMigration": "暂停迁移",
+    "protectKeysDone": "已处理现有托管密钥。",
+    "protectKeys": "加密已有的应用托管私钥",
+    "protection": "应用保护",
+    "protectionEnabled": "应用保护已开启。",
+    "protectionDisabled": "应用保护已关闭。",
+    "currentPassword": "应用密码",
+    "newPassword": "新的应用密码",
+    "repeatPassword": "再次输入新密码",
+    "useRecovery": "使用恢复密钥",
+    "usePassword": "使用已配置的解锁方式",
+    "useSystem": "使用系统验证",
+    "verificationCode": "验证器验证码或备用码",
+    "recoveryKey": "恢复密钥",
+    "recoveryHint": "恢复后将更换应用密码和恢复密钥，并解除当前验证器绑定。",
+    "enableProtection": "开启应用保护",
+    "disableProtection": "关闭应用保护",
+    "changePassword": "更新密码和解锁方式",
+    "savePolicy": "保存锁定设置",
+    "lockNow": "立即锁定",
+    "unlockPolicy": "解锁方式",
+    "policy": {
+      "password": "应用密码",
+      "either": "应用密码或系统验证",
+      "both": "应用密码和系统验证"
+    },
+    "systemRequired": "应用密码验证通过后，还需完成系统验证。",
+    "systemUnavailable": "系统验证当前不可用。",
+    "digits": "验证码位数",
+    "period": "验证码周期",
+    "totpCompatibility": "请确认验证器支持选定的位数和周期。",
+    "backupCount": "一次性备用码数量",
+    "idle": "闲置后锁定",
+    "never": "从不",
+    "seconds": "秒",
+    "minutes": "分钟",
+    "hours": "小时",
+    "lockOnScreen": "系统锁屏时锁定",
+    "lockOnSleep": "系统休眠后锁定",
+    "totp": "验证器二次验证（TOTP）",
+    "totpRequiresProtection": "请先启用应用密码保护，再设置验证器二次验证。",
+    "totpHint": "启用后，每次解锁还需输入当前验证码或一枚未使用的备用码。",
+    "totpEnabled": "验证器二次验证已开启。",
+    "totpDisabled": "验证器二次验证已关闭。",
+    "enableTotp": "绑定验证器",
+    "rebindTotp": "重新绑定验证器",
+    "disableTotp": "解除验证器绑定",
+    "regenerateBackups": "重新生成备用码",
+    "backupRemaining": "未使用的备用码：{{count}} 枚",
+    "saveMaterials": "保存恢复资料",
+    "materialsHint": "请将资料保存在 Tunnelde 锁定时仍可访问的地方。",
+    "backupCodes": "一次性备用码",
+    "qrCode": "验证器绑定二维码",
+    "manualSecret": "验证器绑定密钥",
+    "confirmCode": "新绑定条目的验证码",
+    "confirm": "确认",
+    "savedMaterials": "我已保存恢复资料。",
+    "workspaceLocked": "Tunnelde 已锁定",
+    "unlock": "解锁",
+    "recover": "重置应用保护",
+    "statusUnavailable": "暂时无法读取安全状态。Tunnelde 会自动重试。",
+    "invalid": "请检查输入的密码与安全设置。",
+    "locked": "请先解锁 Tunnelde。",
+    "changed": "安全状态已变更，请重新操作。",
+    "authenticationFailed": "密码或恢复密钥不正确。",
+    "invalidCode": "请输入当前验证码或一枚未使用的备用码。",
+    "retryLater": "尝试次数过多，请稍后重试。",
+    "deviceUnavailable": "无法从系统凭据库获取加密密钥。",
+    "systemVerificationFailed": "系统验证已取消或未通过。",
+    "inventoryUnavailable": "无法列出已有的系统凭据。",
+    "migrationInProgress": "请先完成凭据迁移，再更改安全设置。",
+    "retiredDevicePending": "系统凭据库中仍保留一把旧的解锁密钥。",
+    "retryDeviceCleanup": "重试移除旧密钥",
+    "failed": "安全操作未能完成。"
+  },
   "diagnostic": {
     "copyFailed": "无法复制详情。你可以选中文本并手动复制。",
     "unsaved": "未落盘",
@@ -23,6 +399,7 @@
     }
   },
   "searchUi": {
+    "category": "分类",
     "filters": "筛选预设",
     "clear": "清空搜索",
     "clearFilters": "清除筛选，保留搜索文字",
@@ -147,6 +524,7 @@
     "tagline": "SSH 与 SFTP 工作台"
   },
   "common": {
+    "actions": "操作",
     "save": "保存",
     "cancel": "取消",
     "delete": "删除",
@@ -191,6 +569,9 @@
     "workspace": "工作区"
   },
   "sidebar": {
+    "manageIcons": "管理侧栏图标",
+    "restoreIcons": "恢复默认图标",
+    "saveIconsFailed": "无法保存侧栏图标的显示设置。请检查本地存储后重试。",
     "search": "搜索主机",
     "favorites": "收藏",
     "hosts": "主机",
@@ -204,6 +585,24 @@
     "clearSearch": "清空主机搜索"
   },
   "host": {
+    "basic": "基本信息",
+    "identity": "身份验证",
+    "organization": "分组、标签与备注",
+    "stored": "已保存",
+    "replace": "更换",
+    "saveOptions": "保存选项",
+    "saveConnect": "保存并连接",
+    "unsaved": "以下主机的未保存修改将丢失：{{names}}。",
+    "protocol": "协议",
+    "invalidProtocol": "该操作不支持此主机协议。",
+    "removeSshSettings": "保存后会清除此主机的 SSH 代理和跳板机设置，并解除与已保存的 SSH 密码和密钥文件的关联。",
+    "serialBaud": "波特率",
+    "dataBits": "数据位",
+    "stopBits": "停止位",
+    "parity": "校验位",
+    "flowControl": "流控",
+    "odd": "奇校验",
+    "even": "偶校验",
     "name": "名称",
     "address": "地址",
     "port": "端口",
@@ -234,7 +633,7 @@
     "addressPlaceholder": "example.com",
     "usernamePlaceholder": "root",
     "tagsPlaceholder": "输入标签后按 Enter 添加",
-    "notePlaceholder": "",
+    "notePlaceholder": "可选备注",
     "auth": {
       "password": "密码",
       "key": "密钥",
@@ -287,6 +686,7 @@
       "rendering": "显示与渲染",
       "cursor": "光标",
       "scrolling": "滚动与缓冲区",
+      "input": "输入",
       "clipboard": "复制与粘贴",
       "history": "历史记录",
       "browsing": "浏览",
@@ -396,6 +796,8 @@
     "terminalSmoothScrollingHint": "使用 100 毫秒滚动过渡；减少动态效果时停用。",
     "terminalScrollOnInput": "输入时滚动到底部",
     "terminalScrollOnInputHint": "输入时回到当前提示符；仅有新输出时不会打断历史记录阅读。",
+    "terminalCommandSuggestions": "终端命令建议",
+    "terminalCommandSuggestionsHint": "默认开启。显示内置命令、子命令、应用内历史及远端 Shell 历史候选。远端历史仅保存在内存中。按 Tab 补全，不会执行命令。",
     "terminalCopyOnSelect": "选中文字后自动复制",
     "terminalApplicationClipboard": "允许终端程序复制文本",
     "terminalApplicationClipboardHint": "在活动终端近期有选择或复制操作时接受 OSC 52 剪贴板写入。独立于选中自动复制设置，不允许程序读取剪贴板。",
@@ -421,7 +823,7 @@
     "editorTabSizeHint": "仅改变已有制表符的显示宽度，不改写文件缩进。",
     "editorSpellCheck": "拼写检查",
     "editorDraftRecovery": "重启后恢复未保存的编辑",
-    "editorDraftRecoveryHint": "在此设备上启用后，将未保存的文件文本及原始内容存入应用数据库，不加密。关闭会移除恢复记录，数据库备份中可能仍有副本。远端草稿只允许重新连接原目标。若进程在下次检查点前崩溃，最近的编辑可能丢失。",
+    "editorDraftRecoveryHint": "此设备默认开启，将未保存的文件文本及原始内容存入应用数据库，不加密。关闭会移除恢复记录，数据库备份中可能仍有副本。远端草稿只允许重新连接原目标。若进程在下次检查点前崩溃，最近的编辑可能丢失。",
     "monitorIntervalMs": "采样间隔",
     "monitorIntervalMsHint": "用于本地和远端监控；隐藏时暂停，慢请求不会重叠。",
     "search": "搜索设置",
@@ -446,10 +848,19 @@
     "jsonInvalid": "请输入有效的 JSON。",
     "jsonObjectRequired": "配置必须是 JSON 对象。",
     "jsonUnknownKey": "配置包含不支持的设置项。",
+    "jsonDuplicateKey": "同一设置项出现多次，请只保留一种表示。",
     "nodeStatus": "状态",
     "nodeActions": "操作",
     "jsonSaveFailed": "设置保存失败，请查看校验错误后重试。",
-    "jsonHint": "以 JSON 编辑应用设置，点击应用后保存到设置数据库。关闭后保留草稿。",
+    "settingsNavigationDepth": "设置导航深度",
+    "settingsNavigationDepthHint": "显示指定层数的导航，更深层的设置仍可在正文中访问。",
+    "navigationDepthFull": "全部",
+    "jsonHint": "以 JSON 编辑应用设置。保存会将修改写入设置数据库。关闭时会先确认是否放弃未保存的修改。",
+    "jsonChanged": "此草稿打开后设置已更改。保存前请检查当前设置。",
+    "jsonReload": "重新加载当前设置",
+    "jsonReplace": "替换已编辑的设置",
+    "jsonReviewTitle": "检查设置更改",
+    "jsonCurrent": "当前设置",
     "resizeNavigation": "调整设置目录宽度",
     "customCssHint": "自定义样式需要点击应用，切换分类时保留草稿。",
     "cssEmpty": "无自定义样式",
@@ -465,12 +876,18 @@
     "transferDownloadLimitKib": "总下载速度上限",
     "transferSpeedLimitHint": "单位 KiB/s，由所有并发文件传输共享。0 表示不限速，修改后对正在传输的任务生效，关闭传输优化时仍然生效。",
     "fileIconTheme": "文件图标主题",
+    "applicationIcon": "应用图标",
+    "applicationIconHint": "选择用于应用窗口、托盘和应用内品牌标识的已安装插件图标。",
     "fileIconThemeHint": "已安装的图标主题同时应用于本地与远端文件。自动选择可用主题，无需运行插件代码。",
     "transferCompression": "自动压缩传输数据",
     "transferCompressionHint": "自动压缩有收益的数据以减少网络传输量。小任务或不支持的主机沿用普通传输，无需在远端安装程序。开始或继续传输时生效。",
     "customValue": "自定义",
     "customValueFor": "自定义{{name}}",
-    "unitFor": "{{name}}单位"
+    "unitFor": "{{name}}单位",
+    "transferLinkPrompt": "符号链接询问时机",
+    "transferLinkBefore": "复制前询问",
+    "transferLinkDuring": "复制时询问",
+    "transferLinkPromptHint": "选择何时询问符号链接的处理方式。复制前询问会在本批次首次目标写入前完成链接选择。"
   },
   "updates": {
     "installInProgress": "更新正在安装，请等待完成后再更改更新渠道或来源。",
@@ -493,6 +910,9 @@
     "daily": "每天一次",
     "weekly": "每周一次",
     "installHint": "更新使用签名安装包。“下载并安装”会重启 Tunnelde，请先结束正在进行的工作。",
+    "rollbackAvailable": "最新官方版本 v{{version}} 低于当前安装的版本。",
+    "rollbackAction": "回退到 v{{version}}",
+    "rollbackWarning": "请先备份数据。安装时 Tunnelde 会重启，旧版本可能无法打开当前数据。",
     "waitForStable": "当前运行的是预发布版本。正式版渠道将在有更新的稳定版本时提示更新，不会自动降级当前安装。",
     "downloadingBytes": "已下载 {{size}}…",
     "checkAgain": "更新渠道或来源已改变，请重新检查后再安装。",
@@ -610,6 +1030,26 @@
     "internal": "内部错误",
     "ssh": "SSH 错误"
   },
+  "connectionMethods": {
+    "title": "连接方式",
+    "sshHost": "SSH 主机",
+    "serial": "串口",
+    "baud": "波特率（8N1）",
+    "launch": "打开客户端",
+    "opening": "正在打开…",
+    "external": "请在独立的 {{client}} 窗口中登录和断开连接。Tunnelde 不会传递已保存的凭据。",
+    "launched": "已请求启动，请在 {{client}} 中查看连接状态。",
+    "plaintext": "TELNET 以明文传输密码和数据。请仅在可信网络中使用。",
+    "invalidHost": "请输入 DNS 名称、IPv4 或 IPv6 地址，不含用户名、方括号或端口。",
+    "invalidPort": "请输入 1 到 65535 之间的端口号。",
+    "noDevices": "未发现串口。请连接设备后刷新。",
+    "deviceChanged": "请检查设备和波特率，刷新后重新选择串口。",
+    "scanFailed": "无法列出串口。请检查设备访问权限后刷新。",
+    "missing": "未找到客户端。请安装到默认位置后刷新。",
+    "failed": "无法打开客户端。请检查安装和权限后重试。",
+    "busy": "客户端正在启动，请稍后重试。",
+    "invalidExecutable": "可执行文件无效或已不可用。请在设置中重新选择，或恢复自动检测。"
+  },
   "connect": {
     "connecting": "正在连接…",
     "title": "连接到 {{name}}",
@@ -672,6 +1112,7 @@
     "deleteLineEnd": "删除至行尾",
     "selectAll": "全选",
     "pasteFailed": "无法读取剪贴板",
+    "commandSuggestion": "按 Tab 补全 {{command}}",
     "previewLabel": "终端预览",
     "previewHint": "预览当前字体、配色、行高与光标效果。修改相关设置后会实时更新。"
   },
@@ -699,6 +1140,20 @@
     "testCancelled": "已取消连接测试"
   },
   "sftp": {
+    "confirmForgetFileHistory": "确认",
+    "forgetFileHistory": "移出最近一条记录",
+    "forgetFileHistoryHint": "永久清除保留文件以释放空间，此操作无法撤销。",
+    "permanentDelete": "永久删除",
+    "permanentDeleteHint": "永久删除选中的 {{count}} 项？此操作无法撤销。",
+    "fileHistory": "文件操作历史",
+    "undoFileOperation": "撤回上一次文件操作",
+    "fileHistoryHint": "删除数据集中保存在应用数据目录（本地）或 ~/.tunnelde/file-undo（远程）。撤销与重做不会覆盖现有路径。",
+    "fileHistoryEmpty": "没有可撤回的文件操作。",
+    "historyUncertain": "操作结果不明，文件仍会保留。请检查列出的路径后手动恢复。",
+    "historyTooLarge": "此目录需要超过 10,000 个可逆步骤，请分批操作。",
+    "historyChanged": "撤回栈已变化，请刷新后重试。",
+    "move": "移动",
+    "historyEmpty": "没有可撤回的文件操作。",
     "localBusy": "本地文件操作仍在运行。请等待完成后再试。",
     "localCancelled": "本地文件操作已在开始前取消。",
     "localWorkerFailed": "本地文件工作线程意外停止。请先检查软件日志，再决定是否重试。",
@@ -766,9 +1221,11 @@
     "renameStatusReason": "SFTP {{statusCode}}：{{reason}}",
     "serverUnspecifiedFailure": "SFTP 服务器拒绝了文件操作，但未说明具体原因（状态码 4）。请检查路径、权限及软件日志。",
     "overwriteUnsupported": "服务器不支持安全覆盖此项目，请选择其他目标名称。",
-    "overwriteTitle": "替换已有项目？",
-    "overwriteBody": "{{path}} 中已存在以下项目：{{names}}。是否替换同名文件并合并文件夹？",
+    "overwriteTitle": "目标位置已有同名项",
+    "overwriteBody": "同名项：{{conflicts}}。其他项：{{remaining}}。替换会覆盖同名文件并合并同名文件夹。{{path}} 中已存在：{{names}}。",
     "overwrite": "替换",
+    "skipExisting": "跳过同名并继续",
+    "skipExistingSummary": "已跳过同名项：{{skipped}}。待处理项：{{remaining}}。",
     "cancelling": "正在取消…",
     "edit": "编辑文本",
     "samePath": "无法将项目复制或移动到其自身或子目录",
@@ -788,9 +1245,21 @@
     "detailsView": "详细信息视图",
     "columnsView": "分栏视图",
     "editPath": "编辑路径",
+    "directoryTree": "目录树",
+    "expandDirectory": "展开 {{name}}",
+    "collapseDirectory": "折叠 {{name}}",
     "childFolders": "{{path}} 的子文件夹",
     "noSubfolders": "没有子文件夹",
     "recentPaths": "最近访问的文件夹",
+    "directoryFavorites": "目录收藏",
+    "favoriteCurrentDirectory": "收藏当前目录",
+    "unfavoriteCurrentDirectory": "取消收藏当前目录",
+    "removeFavoriteDirectories": "移除已收藏的目录…",
+    "removeFavoriteDirectory": "取消收藏 {{path}}",
+    "backToFavorites": "返回目录收藏",
+    "noFavoriteDirectories": "暂无收藏的目录",
+    "favoriteLimit": "目录收藏已满。请移除一项后重试。",
+    "favoriteSaveFailed": "无法保存目录收藏的更改。",
     "connectRemote": "连接远端…",
     "searchRemote": "搜索已保存的主机…",
     "noSavedHosts": "添加主机后，即可直接连接文件管理。",
@@ -894,8 +1363,12 @@
     "tasksFinished": "已结束",
     "clearFinished": "清除已结束任务",
     "cleanupPending": "待清理",
-    "cleanupPendingHint": "清理尚未完成，请查看错误并重试清理；源文件和已完成的文件会保留。",
+    "cleanupPendingHint": "清理尚未完成。可以重试清理或强制移除任务。源文件和已完成的文件会保留。",
     "retryCleanup": "重试清理",
+    "dismissCleanup": "强制移除任务",
+    "dismissCleanupHint": "将“{{name}}”移到“已移除的任务”并停止提醒？源文件和已完成的文件会保留。目标端可能仍有临时文件，重新连接后会尝试安全清理。",
+    "dismissCleanupConfirm": "强制移除",
+    "restoreCleanup": "恢复任务提醒",
     "transferFrom": "来源",
     "transferTo": "目标",
     "moveTasksHint": "拖动或按方向键移动 · 双击恢复默认布局",
@@ -913,7 +1386,28 @@
     "invalidEncoding": "请选择支持的文本编码",
     "encodingEncodeFailed": "文件包含无法用所选编码表示的字符",
     "averageSpeed": "平均：{{value}}/s",
-    "averageRemainingTime": "平均预计剩余：{{value}}"
+    "averageRemainingTime": "平均预计剩余：{{value}}",
+    "linkDecisionRequired": "正在等待符号链接处理选择",
+    "linkBatchWaiting": "正在等待批次准备完成",
+    "linkBatchFailed": "本批次中另一个项目未能完成准备，请重新传输剩余项目。",
+    "linkBatchInvalid": "传输批次无效或已关闭。",
+    "linkDecisionChanged": "符号链接问题已发生变化，请查看当前问题。",
+    "linkTargetUnavailable": "链接目标不可用，可以保留链接或跳过。",
+    "linkCycle": "链接指向上级目录，可以保留链接或跳过。",
+    "linkTitle": "复制符号链接",
+    "linkPath": "链接路径",
+    "linkTarget": "链接中保存的目标",
+    "linkResolved": "解析后的目标",
+    "linkPreserve": "保留链接",
+    "linkFollow": "复制目标内容",
+    "linkSkip": "跳过",
+    "linkApplyAll": "全部应用此选项（本次传输批次）",
+    "linkWaiting": "等待选择",
+    "linkReview": "处理符号链接",
+    "linkSkipped": "已跳过的符号链接",
+    "linkSkippedCount": "已跳过的符号链接（最多显示 {{count}} 条）",
+    "linkPromptBody": "请选择此链接的处理方式。复制目标内容可能读取所选源目录外、当前授权范围内的文件。",
+    "linkCancel": "取消传输"
   },
   "performance": {
     "cpuDetails": "CPU 详情",
@@ -969,6 +1463,10 @@
     "linuxHint": "无特权远端系统指标：Linux 使用 procfs/sysfs，macOS 使用原生系统统计，Windows 使用 CIM 性能计数器。文件句柄指 Linux 系统文件句柄，链路速率为报告的容量。此处不提供 Windows 负载均值及 macOS 每核 CPU 使用率和实时频率。权限、工具、驱动或有效采样间隔缺失时显示不可用。"
   },
   "processes": {
+    "listeners": "监听端口",
+    "listenersHint": "显示远程账户可见的端点；权限或系统工具缺失可能隐藏监听。终止前会再次核对进程身份。",
+    "filterPort": "筛选此端口",
+
     "title": "进程",
     "name": "名称",
     "pid": "PID",
@@ -1224,7 +1722,7 @@
     "search": "搜索历史",
     "empty": "暂无命令记录",
     "count": "{{count}} 条",
-    "insert": "插入",
+    "run": "执行命令",
     "delete": "删除",
     "open": "打开",
     "copyPath": "复制路径",
@@ -1298,6 +1796,10 @@
     "moveGroup": "移动到分组"
   },
   "tab": {
+    "renameTerminal": "重命名终端标签页",
+    "terminalAlias": "标签页别名",
+    "aliasHint": "仅对当前标签页生效，留空即可显示主机名。",
+    "invalidAlias": "请输入不超过 64 个字符的单行文本，不能包含控制字符。",
     "splitRight": "向右分屏",
     "splitDown": "向下分屏",
     "closeOthers": "关闭其他",
@@ -1343,6 +1845,15 @@
     "themes": "主题"
   },
   "palette": {
+    "categories": {
+      "application": "应用",
+      "view": "视图",
+      "preferences": "偏好设置",
+      "hosts": "主机",
+      "editor": "编辑器",
+      "plugins": "插件",
+      "portForwarding": "端口转发"
+    },
     "title": "快速访问",
     "placeholder": "搜索文件，或输入 > 命令、% 内容、@ 主机",
     "empty": "没有匹配的结果",
@@ -1405,6 +1916,7 @@
     "noUpdates": "已安装插件暂无更新",
     "notFound": "启用的目录中已找不到此插件。",
     "sourceConflict": "此 ID 已从其他来源安装。切换发布者前请先卸载。",
+    "manageInstalled": "管理已安装插件",
     "sourceUnavailable": "启用原始插件源以检查更新。",
     "stale": "离线目录 · 上次更新于 {{time}}",
     "cancel": "取消下载",
@@ -1567,7 +2079,7 @@
     "tags": {
       "invalid": "插件标签无效。"
     },
-    "fileIcons": {
+  "fileIcons": {
       "invalid": "文件图标主题无效或超出限制。"
     },
     "tabBar": {
@@ -1761,6 +2273,7 @@
       "log": "向应用日志写入插件消息。",
       "logsRead": "读取应用及其他插件的诊断与操作日志。日志可能包含敏感信息。",
       "appRead": "读取应用和操作系统信息。",
+    "appWrite": "修改应用图标。",
       "settingsRead": "读取应用偏好设置。",
       "settingsWrite": "修改应用偏好设置。",
       "hostsRead": "读取已配置的主机信息。",
@@ -1991,6 +2504,46 @@
     "movedHint": "此面板已在工作区中打开"
   },
   "shortcuts": {
+    "preview": {
+      "title": "快捷键去向预览",
+      "hint": "搜索、录制或选择快捷键。预览不会执行命令、发送按键或修改绑定。",
+      "key": "快捷键",
+      "focus": "焦点",
+      "window": "窗口",
+      "main": "主窗口",
+      "detached": "独立窗口",
+      "terminal": "终端（无选区）",
+      "selection": "终端（有选区）",
+      "workbench": "工作台",
+      "text": "文本输入框",
+      "files": "文件列表（选中一项）",
+      "emptyFiles": "文件列表（无选中项）",
+      "editor": "编辑器正文",
+      "remote": "远程桌面",
+      "empty": "请录制快捷键，或搜索组合键或已绑定的命令。",
+      "order": "命令顺序",
+      "terminalPass": "原始按键会透传到终端。",
+      "terminalConsumed": "原始按键不会透传到终端。",
+      "terminalMaybe": "原始按键是否透传到终端取决于运行时状态。",
+      "consumed": "命令会拦截原始按键。",
+      "pass": "原始按键交给当前聚焦的控件。",
+      "maybe": "是否拦截按键取决于运行时状态。",
+      "remoteInput": "工作台不处理此按键。是否转发到远端由 RDP 或 VNC 会话决定。",
+      "noMatch": "此场景没有匹配的命令。",
+      "localOnly": "局部快捷键优先于工作台的默认绑定。",
+      "protected": "终端保留此组合键，工作台绑定不生效。",
+      "input": "文本输入框会排除不适用于输入时的工作台快捷键。",
+      "noSelection": "未选中文本，跳过复制。",
+      "mouseMode": "未选中文本。复制命令是否接收按键取决于鼠标跟踪模式。",
+      "keyboardMode": "取决于终端的键盘协议。",
+      "history": "取决于编辑器中是否有可撤销或重做的操作。",
+      "fileType": "取决于编辑器插件是否支持当前文件类型。",
+      "tabs": "取决于活动标签和所在组的可见标签。",
+      "blocked": "前面的命令已阻断后续处理，跳过此命令。",
+      "conditional": "仅当前面的命令未阻断按键时才会执行。",
+      "isolated": "仅展示视图内的快捷键。独立窗口可能另行处理按键。",
+      "runtime": "按视图就绪时单次按键预览。弹窗、命令建议和可用标签会影响结果，操作也可能失败。"
+    },
     "title": "键盘快捷键",
     "hint": "搜索命令并录入快捷键，修改自动保存。文件、编辑器和终端快捷键仅在对应视图生效，终端保留常用 Control 按键。",
     "search": "搜索命令或快捷键",
@@ -2062,6 +2615,49 @@
       "sortPriority": "优先级：从高到低"
     },
     "changed": "快捷键已发生变化，请检查当前绑定后重试。"
+  },
+  "backup": {
+    "title": "加密备份 · WebDAV / S3",
+    "scope": "手动备份范围",
+    "settings": "已应用的设置",
+    "hosts": "已保存的主机",
+    "hostScope": "包括所有已保存的主机、备注、文件夹、跳板机、代理配置、转发与挂载。不含密码、密钥、密码验证值和会话。请为两种范围使用不同的对象。",
+    "provider": "存储服务",
+    "url": "完整的 HTTPS 对象地址",
+    "region": "S3 区域",
+    "user": "WebDAV 用户名",
+    "password": "WebDAV 密码",
+    "access": "访问密钥 ID",
+    "secret": "秘密访问密钥",
+    "passphrase": "备份口令",
+    "passwordRule": "请使用至少 12 个字符，且与存储密码或访问密钥不同。请单独保管，Tunnelde 无法找回口令，也不会记住存储凭据。",
+    "review": "检查备份",
+    "checking": "正在下载并检查备份…",
+    "date": "远端备份时间为 {{date}}",
+    "counts": "本地主机 {{local}} 台 · 备份内 {{remote}} 台",
+    "missing": "未找到备份。请确认口令以创建备份。",
+    "repeat": "再次输入备份口令",
+    "mismatch": "两次输入的口令不一致。",
+    "create": "上传加密备份",
+    "replace": "覆盖远端备份",
+    "replaceHint": "将用所选范围内的当前本地数据覆盖远端备份。",
+    "restore": "恢复设置",
+    "restoreHint": "将替换已应用的设置，清除配置方案选择，并可能移除已变更代理的保存密码。如有需要，请先保存本地配置方案。",
+    "previewHosts": "在主窗口预览主机",
+    "uploading": "正在加密并上传…",
+    "restoring": "正在下载并验证…",
+    "uploaded": "加密备份已上传。",
+    "invalid": "请检查完整的 HTTPS 文件地址和账户信息。地址不能包含凭据、查询参数或片段。",
+    "invalidBackup": "无法验证备份。请检查范围和口令或选择其他对象。未覆盖任何数据。",
+    "empty": "没有可上传的已保存主机。",
+    "conflict": "本地或远端数据已变化。请重新检查备份后再继续。",
+    "noEtag": "缺少强 ETag。请使用新对象地址上传。",
+    "denied": "访问被拒绝。请检查凭据、权限、S3 区域和系统时间。",
+    "network": "请求失败。请检查地址、TLS、代理和服务状态。不允许重定向。",
+    "tooLarge": "超出备份限制。设置最多 512 KB，主机配置最多 500 台且不超过 4 MiB。",
+    "uncertain": "上传结果未知。请先检查远端对象再重试。",
+    "busy": "另一个备份操作正在进行，请稍后重试。",
+    "failed": "备份操作失败。请检查本地和远端数据后再重试。"
   },
   "profiles": {
     "operation": {
@@ -2248,7 +2844,21 @@
     "unknown": "插件未报告失败原因，请打开日志查看详情。"
   },
   "forward": {
-    "noHostsHint": "添加主机后即可配置和管理端口转发。",
+    "noHostsHint": "从这里导入 SSH 主机即可配置转发，不会改变主机列表。",
+    "noImportedHosts": "没有已导入的转发主机",
+    "noAvailableHosts": "请先在主机侧栏创建 SSH 主机，再导入到这里。",
+    "importSshHost": "导入 SSH 主机",
+    "importHint": "选择一个或多个已保存的 SSH 主机，复制到转发列表。每个副本独立保存连接设置、规则和分组。",
+    "startHosts": "一键启动「{{name}}」的端口转发",
+    "stopHosts": "停止「{{name}}」的端口转发",
+    "allHosts": "全部主机",
+    "filteredHosts": "筛选出的主机",
+    "noStartableRules": "没有可启动的端口转发规则",
+    "newSubgroup": "新建子分组",
+    "searchHint": "搜索主机、分组、规则或端口，也可使用 @is:running 或 @tag:标签 筛选。",
+    "sidebarStopTitle": "停止端口转发？",
+    "sidebarStopBody_one": "将停止 {{count}} 条转发规则并断开相关连接。终端和文件会话不受影响。",
+    "sidebarStopBody_other": "将停止 {{count}} 条转发规则并断开相关连接。终端和文件会话不受影响。",
     "disconnectTitle": "断开转发连接？",
     "disconnectBody_one": "断开「{{host}}」的 {{count}} 条转发连接并停止其转发规则？终端和文件会话会保持连接。",
     "disconnectBody_other": "断开「{{host}}」的 {{count}} 条转发连接并停止其转发规则？终端和文件会话会保持连接。",
@@ -2346,7 +2956,8 @@
     "groupNotEmpty": "请先将组内规则移出，再删除此组。运行中的规则需先停止。",
     "groupLimit": "转发组数量已达上限。",
     "sessionScope": "此 SSH 会话不属于该规则的专用连接。插件请使用 forwards.startManaged 或 forwards.startManyManaged。",
-    "startGroup": "启动「{{name}}」组"
+    "startGroup": "启动「{{name}}」组",
+    "importSelected": "导入所选（{{count}}）"
   },
   "mounts": {
     "shared": {
@@ -2457,6 +3068,11 @@
       "transport": "当前 SSHFS 未提供所需的标准输入输出传输，请选择支持 slave 或 passive 选项的版本。"
     },
     "disconnected": "会话已断开"
+  },
+  "applicationIcons": {
+    "builtIn": "Tunnelde 内置图标",
+    "missing": "缺少图标（{{id}}）",
+    "apply": "使用此图标"
   },
   "fileIcons": {
     "automatic": "自动",
@@ -2605,6 +3221,7 @@
     "inProgress": "进行中",
     "attention": "需要处理",
     "finished": "已结束",
+    "dismissed": "已移除的任务",
     "clearFinished": "清除已结束任务",
     "moveHint": "移动任务窗口 · 方向键移动 · Shift 微调 · Escape 取消",
     "resizeHint": "调整任务窗口大小 · 方向键调整 · Shift 微调",
@@ -2633,7 +3250,26 @@
     "attentionCount": "{{count}} 项任务需要处理",
     "clearing": "正在清空…",
     "clearHint": "一键清空可移除的已完成、已取消和失败记录，包含折叠分组中的记录。正在运行和暂停的任务会保留。",
-    "clearFailed": "{{count}} 项任务未能清空：{{error}}。相关记录已保留，可稍后重试。"
+    "clearFailed": "{{count}} 项任务未能清空：{{error}}。相关记录已保留，可稍后重试。",
+    "manage": "管理任务",
+    "selectTasks": "选择任务",
+    "selectionDone": "完成选择",
+    "selectedCount": "已选 {{count}} 项",
+    "selectAll": "全选",
+    "clearSelection": "清除选择",
+    "cancelSelection": "取消选择",
+    "forceRemoveSelected": "强制移除所选任务",
+    "permanentlyDeleteSelected": "永久删除所选任务",
+    "forceRemoveAll": "强制移除所有任务",
+    "forceRemoveUnfinished": "强制移除所有未完成任务",
+    "permanentlyDeleteRemoved": "永久删除所有已移除任务",
+    "forceRemove": "强制移除",
+    "permanentlyDelete": "永久删除",
+    "forceRemoveConfirm": "从列表中移除所选的 {{count}} 项任务？支持取消的活动任务将被取消，恢复数据会保留。",
+    "permanentlyDeleteConfirm": "永久删除 {{count}} 个已移除任务？重启后也不再显示。文件归属记录会保留至安全清理完成。",
+    "selectTask": "选择 {{title}}",
+    "openSourceLocation": "打开来源位置",
+    "openTargetLocation": "打开目标位置"
   },
   "output": {
     "title": "输出",
@@ -2723,7 +3359,7 @@
     "permissionRequired": "声明主机字段需要 hosts.read 权限。"
   },
   "hostColumns": {
-    "view": "主机视图与列",
+    "view": "列设置",
     "tree": "树形视图",
     "table": "表格视图",
     "reset": "重置列",
@@ -2918,6 +3554,49 @@
     "imported_one": "已导入 {{count}} 台主机",
     "imported_other": "已导入 {{count}} 台主机"
   },
+  "batchCommand": {
+    "title": "批量命令",
+    "review": "核对目标",
+    "confirm": "确认并执行",
+    "stop": "停止批次",
+    "stopping": "正在停止…",
+    "failed": "命令失败",
+    "preview": "命令通过专用的非交互 SSH 连接，在下列已保存主机上运行。主机密钥必须可信，并且需要已配置的凭据。输出按主机分别收集。",
+    "warning": "执行前请核对完整命令和每个目标。命令可能更改或删除远端数据。停止会关闭连接并尝试发送 TERM，但无法保证远端进程已停止。",
+    "stopHint": "停止会取消排队中的主机，并尝试中断正在运行的命令。连接关闭后，远端进程仍可能继续运行。",
+    "exit": "退出码 {{code}}",
+    "unknown": "远端命令未返回退出码，执行结果未知。",
+    "truncated": "每台主机的输出达到 128 KiB 上限，后续内容已截断。",
+    "limit": "每批最多选择 {{max}} 台 SSH 主机。",
+    "invalid": "请输入不超过 64 KiB 的命令。控制字符仅允许制表符和换行符。",
+    "skipped": "未执行",
+    "via": "经由 {{route}}",
+    "targets": "目标主机（{{count}}）",
+    "stdout": "标准输出",
+    "stderr": "标准错误",
+    "retryIncomplete": "重试失败或已停止项",
+    "rejected": "SSH 服务器拒绝执行命令。"
+  },
+  "serverOverview": {
+    "title": "服务器总览",
+    "summary": "已保存主机 {{total}} · 已连接 {{connected}}",
+    "scope": "仅统计普通 SSH 会话。转发、挂载和代理专用会话将保持连接。",
+    "disconnected": "未连接",
+    "confirmConnect": "确认连接",
+    "confirmDisconnect": "确认断开",
+    "connectWarning": "使用各主机配置的认证方式和已保存的凭据，为列表中的每台主机打开一个终端？仅接受已信任的主机密钥。",
+    "disconnectWarning": "断开列出的 SSH 会话？相关标签页将关闭，正在运行的命令和文件传输可能中断。请先保存工作。",
+    "recover": "请单独连接主机以核对主机密钥或补充凭据。",
+    "queued": "排队中",
+    "running": "进行中",
+    "stopped": "已停止",
+    "success": "成功",
+    "progress": "已处理 {{done}} / {{total}} · 失败 {{failed}}",
+    "closed": "已断开 {{closed}} / {{total}}",
+    "stop": "停止排队中的主机",
+    "doubleClickMonitor": "双击打开此主机的监控",
+    "back": "返回总览"
+  },
   "connections": {
     "search": "搜索会话…",
     "selectSession": "选择 {{name}} · {{id}}",
@@ -2949,6 +3628,7 @@
     "history": "状态历史",
     "historyHint": "历史仅保留在本次应用运行中：最近 30 条已结束会话，每条最多 20 条事件。不记录终端内容。",
     "recent": "最近结束的会话",
+    "reconnect": "重新连接",
     "events": {
       "connected": "连接已建立",
       "disconnecting": "已请求关闭",
@@ -3179,7 +3859,7 @@
     },
     "panels": {
       "title": "面板位置与状态",
-      "hint": "重置浮窗位置、尺寸、固定和打开状态、侧栏位置与工作区浮动排版。后台任务默认位于右下角。"
+      "hint": "重置浮窗位置、尺寸、固定和打开状态、侧栏图标与位置以及工作区浮动布局。后台任务默认位于右下角。"
     },
     "typography": {
       "title": "字体和字号",
@@ -3191,7 +3871,7 @@
     },
     "files": {
       "title": "文件视图习惯",
-      "hint": "清除各位置的列宽、排序、分组、分栏比例和预览方式；重新打开视图后生效。"
+      "hint": "清除各位置的列宽、排序、分组、分栏比例和预览方式，重新打开视图后生效。远程目录收藏会立即清除。"
     },
     "workspace": {
       "title": "打开的路径和面板",
@@ -3217,6 +3897,7 @@
       "paths": "文件路径",
       "tabs": "标签页",
       "navigation": "侧栏选择",
+      "hiddenActivityItems": "已隐藏的侧栏图标",
       "floating": "工作区浮窗",
       "presentation": "呈现方式",
       "bounds": "位置与尺寸",
@@ -3255,5 +3936,143 @@
     "resize": "调整{{name}}大小 · 方向键调整宽高 · Escape 取消拖动",
     "moved": "已移动{{name}}",
     "saveError": "无法保存监控布局，请检查本地存储后重试。"
+  },
+  "connectionClients": {
+    "title": "外部连接客户端",
+    "description": "为 SSH、VNC、TELNET、RDP 和串口连接选择客户端。程序路径保存在本机。",
+    "protocol": "连接方式",
+    "methods": {
+      "ssh": "SSH",
+      "vnc": "VNC",
+      "telnet": "TELNET",
+      "rdp": "RDP"
+    },
+    "detected": "已检测到 {{client}}",
+    "invalid": "所选 {{client}} 可执行文件已失效或无法运行。请重新选择，或恢复自动检测。",
+    "missing": "未检测到 {{client}}。",
+    "guideSource": "安装或支持说明: {{source}}",
+    "installSource": "确认客户端、来源和操作后，通过 {{source}} 安装。",
+    "detect": "重新检测",
+    "choose": "选择并使用可执行文件",
+    "automatic": "使用自动检测",
+    "install": "安装客户端…",
+    "installing": "正在启动安装…",
+    "installFailed": "安装请求失败。请检查安装来源后重试。",
+    "openGuide": "打开官方指引…",
+    "guideOpened": "已打开官方指引。安装客户端后，请重新检测。",
+    "externalSsh": "本次连接使用外部 SSH 客户端",
+    "checking": "正在检测客户端…",
+    "started": "已发起安装。请按包管理器提示操作，然后重新检测。",
+    "externalRdp": "对此连接使用外部 RDP 客户端",
+    "externalVnc": "本次连接使用外部 VNC 客户端"
+  },
+  "rdp": {
+    "persist": "保存为主机默认设置",
+    "persistForLater": "这些设置需要重连。开启后也可以等到下次连接时生效。",
+    "sessionOnly": "未开启时，修改仅对本次会话生效。",
+    "devices": "设备与交互",
+    "sendCtrlAltDelete": "发送 Ctrl+Alt+Del",
+    "title": "RDP 桌面",
+    "open": "打开桌面",
+    "embeddedHint": "在 Tunnelde 标签页中打开远程桌面。",
+    "signIn": "登录远程桌面",
+    "domain": "域（可选）",
+    "connect": "连接",
+    "disconnect": "断开连接",
+    "reconnectProgress": "第 {{attempt}} 次尝试，共 {{maximum}} 次",
+    "resizeStalled": "远程桌面尚未切换到 {{width}} × {{height}}。要按此分辨率重新连接吗？",
+    "retryResize": "重新连接",
+    "reconnectionFailed": "自动重连失败。请重新连接。",
+    "reconnectCertificateRequired": "服务器证书需要核对。请重新连接并确认。",
+    "connecting": "正在连接…",
+    "desktop": "远程桌面",
+    "keyboardInput": "远程桌面键盘输入",
+    "toolbar": "远程桌面工具栏",
+    "keyboardToolbarHint": "Ctrl+Alt+Home 返回工具栏",
+    "credentialsRequired": "请输入用户名和密码。",
+    "invalidCredentials": "请检查用户名、域和密码。",
+    "invalidInput": "桌面输入或分辨率无效。",
+    "connectionFailed": "连接失败，请检查服务器、网络和登录信息。",
+    "frameUnavailable": "桌面暂不可用，请重新连接。",
+    "alreadyConnected": "此桌面会话正在连接或已连接。",
+    "sessionLimit": "请关闭其他桌面后再打开更多连接。",
+    "certificateRequired": "请验证服务器证书后重新连接。",
+    "certificateUnknown": "服务器证书尚未验证",
+    "certificateChanged": "服务器证书已更改",
+    "certificateHint": "请向 {{host}}（端口 {{port}}）的管理员核对 SHA-256 指纹。信任后将使用已输入的凭据继续连接。",
+    "fingerprint": "证书指纹",
+    "previousFingerprint": "原证书指纹",
+    "trustCertificate": "信任证书",
+    "replaceCertificate": "替换信任的证书",
+    "certificateStale": "证书确认已过期，请重新连接以核对当前证书。",
+    "status": {
+      "reconnecting": "正在重新连接…",
+      "connected": "已连接",
+      "connecting": "正在连接",
+      "disconnected": "已断开",
+      "error": "连接失败",
+      "probing": "正在验证服务器证书"
+    },
+    "resolution": "分辨率",
+    "followWindow": "跟随窗口",
+    "advancedSettings": "RDP 高级设置",
+    "advancedHint": "展开设置分辨率、重定向和传输优化。",
+    "restoreDefaults": "恢复默认",
+    "reconnectSettingsTitle": "应用连接设置？",
+    "reconnectSettingsHint": "这些连接设置需要重新连接才能生效。可以立即重连，或保存后在下次连接时应用。",
+    "saveForLater": "仅保存，稍后重连",
+    "saveAndReconnect": "保存并立即重连",
+    "profileSaveFailed": "无法保存 RDP 主机设置。{{error}}",
+    "customResolution": "自定义分辨率",
+    "presetResolution": "预设分辨率",
+    "customWidth": "自定义宽度",
+    "customHeight": "自定义高度",
+    "colorDepth": "颜色深度",
+    "bits": "{{count}} 位",
+    "connectionSpeed": "连接速度",
+    "clipboardSync": "剪贴板同步",
+    "clipboardHint": "允许本地与远程桌面交换剪贴板内容。",
+    "redirectPrinters": "打印机重定向",
+    "printerHint": "将本地打印机提供给远程会话。",
+    "bitmapCache": "位图缓存",
+    "bitmapCacheHint": "重新连接时复用缓存的图像。",
+    "desktopComposition": "桌面组合",
+    "desktopCompositionHint": "允许远程桌面视觉组合效果。",
+    "applicationShortcuts": "应用组合键",
+    "applicationShortcutsHint": "将 Ctrl、Alt 和 Meta 组合键发送到远程桌面。",
+    "cursorMode": "光标显示",
+    "cursorModes": {
+      "remote": "显示远端光标",
+      "local": "显示本机光标",
+      "both": "显示两端光标"
+    },
+    "fullscreen": "全屏",
+    "exitFullscreen": "退出全屏",
+    "speeds": {
+      "modem": "调制解调器",
+      "broadband": "宽带",
+      "lan": "局域网"
+    }
+  },
+  "vnc": {
+    "title": "VNC 桌面",
+    "disconnected": "已断开",
+    "connecting": "正在连接",
+    "connected": "已连接",
+    "error": "连接失败",
+    "connectionFailed": "无法连接 VNC 桌面。请检查地址、身份验证和服务器设置。",
+    "alreadyConnected": "此 VNC 桌面已连接。",
+    "sessionLimit": "最多可同时打开八个 VNC 桌面。",
+    "busy": "VNC 连接正忙。",
+    "fit": "适应视图",
+    "disconnect": "断开连接",
+    "username": "用户名（如需要）",
+    "password": "密码（如需要）",
+    "target": "认证目标",
+    "transportHint": "请使用可信网络或 SSH 隧道。部分 VNC 认证方式不会加密桌面流量。",
+    "connect": "连接",
+    "verifyServer": "继续前请核对服务器公钥的 SHA-256 指纹。",
+    "trustOnce": "仅信任本次连接",
+    "desktop": "远程 VNC 桌面"
   }
 }

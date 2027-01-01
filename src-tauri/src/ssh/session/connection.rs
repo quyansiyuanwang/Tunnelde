@@ -65,6 +65,47 @@ async fn connect_for_auth(
     .await
 }
 
+/// The caller owns the route until it either publishes a session or drops it.
+pub(super) async fn authenticated_route(
+    app: &AppHandle,
+    request: &SshConnectRequest,
+    password_auth: bool,
+    destination: Option<&SessionIdentity>,
+    snapshot: &route::Snapshot,
+) -> AppResult<(
+    PendingRoute,
+    HostKeyInfo,
+    Arc<super::super::forward::RemoteRoutes>,
+)> {
+    crate::services::operations::WorkLifetime::check()?;
+    snapshot.verify_background(app).await?;
+    let mut host = snapshot.target().clone();
+    if password_auth {
+        host.auth_method = "password".into();
+    }
+    let (mut pending, observed, remote_forwards) =
+        route::open(app, snapshot, &request.jump_credentials, false, destination).await?;
+
+    let authentication = snapshot.authentication(app, &host, request).await?;
+    crate::services::operations::WorkLifetime::check()?;
+    tokio::time::timeout(
+        CONNECT_TIMEOUT,
+        authenticate(
+            app,
+            pending.target.as_mut().expect("route target"),
+            &host,
+            &authentication,
+            snapshot,
+        ),
+    )
+    .await
+    .map_err(|_| AppError::Ssh("ssh.timeout".into()))??;
+
+    snapshot.verify_background(app).await?;
+    crate::services::operations::WorkLifetime::check()?;
+    Ok((pending, observed, remote_forwards))
+}
+
 pub(super) async fn connect_captured(
     app: AppHandle,
     request: SshConnectRequest,
@@ -73,36 +114,9 @@ pub(super) async fn connect_captured(
     destination: Option<&SessionIdentity>,
     snapshot: &route::Snapshot,
 ) -> AppResult<SessionInfo> {
-    crate::services::operations::WorkLifetime::check()?;
-    snapshot.verify_background(&app).await?;
-    let mut host = snapshot.target().clone();
-    if password_auth {
-        host.auth_method = "password".into();
-    }
-    let (mut pending, observed, remote_forwards) = route::open(
-        &app,
-        snapshot,
-        &request.jump_credentials,
-        false,
-        destination,
-    )
-    .await?;
-
-    let authentication = snapshot.authentication(&app, &host, &request).await?;
-    crate::services::operations::WorkLifetime::check()?;
-    tokio::time::timeout(
-        CONNECT_TIMEOUT,
-        authenticate(
-            pending.target.as_mut().expect("route target"),
-            &host,
-            &authentication,
-        ),
-    )
-    .await
-    .map_err(|_| AppError::Ssh("ssh.timeout".into()))??;
-
-    snapshot.verify_background(&app).await?;
-    crate::services::operations::WorkLifetime::check()?;
+    let (pending, observed, remote_forwards) =
+        authenticated_route(&app, &request, password_auth, destination, snapshot).await?;
+    let host = snapshot.target().clone();
     let terminal = prepare_terminal(
         pending.target.as_ref().expect("route target"),
         request.cols,

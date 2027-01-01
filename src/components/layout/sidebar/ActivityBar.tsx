@@ -1,11 +1,13 @@
 import {
   Blocks,
+  BookOpen,
   Bot,
   Folder,
   Keyboard,
   ListTodo,
   MessageCircle,
   MessageSquare,
+  MoreHorizontal,
   Network,
   Plug,
   Server,
@@ -13,18 +15,26 @@ import {
   Search,
   Palette,
   RefreshCw,
+  RotateCcw,
   Shield,
-  ShieldCheck,
   Sparkles,
   Terminal,
   Wrench,
 } from "lucide-react";
-import { togglePanelAt } from "@/lib/panels/controller";
+import { useRef } from "react";
+import {
+  ACTIVITY_VIEWS,
+  saveActivityVisibility,
+  useHiddenActivityItems,
+  type ActivityItem,
+} from "@/lib/habits/activityBar";
+import { togglePanelAt } from "@/lib/panels/presentation/controller";
 import { useTranslation } from "react-i18next";
 import { IconButton } from "@/components/ui/form/Button";
-import { useNavigation } from "@/store/navigation";
+import { useNavigation } from "@/store/workspace/navigation";
 import { useWorkspace } from "@/store/workspace";
-import { useContextMenu } from "@/store/contextMenu";
+import { useContextMenu } from "@/store/ui/contextMenu";
+import { toast } from "@/store/ui/toasts";
 import { sidebarMoveActions } from "./SidebarDockControls";
 import {
   sidebarLabel,
@@ -32,16 +42,24 @@ import {
   sidebarTabId,
   sidebarViewOf,
   TAB_MIME,
-} from "@/lib/session/sidebarDock";
+} from "@/lib/session/workspace/sidebarDock";
 import { usePlugins } from "@/store/plugins";
-import { pluginSidebars } from "@/lib/plugins/sidebars";
-import type { SidebarView } from "@/store/navigation";
+import { pluginSidebars } from "@/lib/plugins/workspace/sidebars";
+import type { SidebarView } from "@/store/workspace/navigation";
 import { useQuickAccess } from "@/store/quickAccess";
-import { usePanelPresentations, panelPresentation } from "@/store/panelPresentation";
+import { usePanelPresentations, panelPresentation } from "@/store/workspace/panelPresentation";
 import { Menu, type MenuAction } from "@/components/ui/overlay/Menu";
 import { bindingsFor, displayShortcut } from "@/lib/keyboard/registry";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { useUpdates } from "@/store/updates";
+import { openTour } from "@/features/tour/state";
+
+const BUILTIN_ICONS = {
+  hosts: Server,
+  forwarding: Network,
+  tasks: ListTodo,
+  plugins: Blocks,
+};
 
 const PLUGIN_ICONS = {
   bot: Bot,
@@ -60,6 +78,8 @@ const PLUGIN_ICONS = {
 
 export function ActivityBar() {
   const { t } = useTranslation();
+  const bar = useRef<HTMLElement>(null);
+  const hidden = useHiddenActivityItems();
   const presentations = usePanelPresentations((state) => state.panels);
   const visible = useNavigation((state) => state.sidebarVisible);
   const activeSidebar = useNavigation((state) => state.activeSidebar);
@@ -71,18 +91,74 @@ export function ActivityBar() {
   const plugins = usePlugins((state) => state.items);
   const keyboardShortcuts = useSettings((state) => state.settings.keyboardShortcuts);
   const views = [
-    { view: "hosts", Icon: Server },
-    { view: "forwarding", Icon: Network },
-    { view: "tasks", Icon: ListTodo },
-    { view: "knownHosts", Icon: ShieldCheck },
-    { view: "plugins", Icon: Blocks },
+    ...ACTIVITY_VIEWS.map((view) => ({
+      view,
+      Icon: BUILTIN_ICONS[view],
+      label: sidebarLabel(view, t),
+    })),
     ...pluginSidebars(plugins).map((view) => ({
       view: view.view,
+      label: view.title,
+      description: `${view.pluginId} · ${view.id}`,
       Icon:
         PLUGIN_ICONS[view.icon as keyof typeof PLUGIN_ICONS] ??
         (view.kind === "chat" ? Bot : Blocks),
     })),
-  ] satisfies { view: SidebarView; Icon: typeof Server }[];
+  ];
+  const shown = views.filter(({ view }) => !hidden.has(view));
+  const showQuickAccess = !hidden.has("quickAccess");
+  const showSettings = !hidden.has("settings");
+
+  const openMenu = (target: EventTarget, x?: number, y?: number) => {
+    const nav = bar.current;
+    // The Settings popup is a portal and has its own keyboard navigation.
+    if (!nav || !(target instanceof Element) || !nav.contains(target)) return;
+    const trigger = target.closest("button") ?? nav;
+    const rect = trigger.getBoundingClientRect();
+    const panel = views.find(({ view }) => view === trigger.dataset.panelTrigger);
+    const save = (item?: ActivityItem) => {
+      try {
+        saveActivityVisibility(item, item && hidden.has(item));
+        // The invoking button can disappear, including the empty bar's recovery button.
+        nav.focus({ preventScroll: true });
+      } catch {
+        toast(t("sidebar.saveIconsFailed"), "error");
+      }
+    };
+    const icons: {
+      view: ActivityItem;
+      label: string;
+      Icon: typeof Server;
+      description?: string;
+    }[] = [
+      ...views,
+      { view: "quickAccess", label: t("palette.title"), Icon: Search },
+      { view: "settings", label: t("nav.settings"), Icon: Settings },
+    ];
+    const items: MenuAction[] = icons.map(({ view, label, Icon, description }) => ({
+      label,
+      description,
+      icon: <Icon size={14} />,
+      checkable: "checkbox",
+      checked: !hidden.has(view),
+      onSelect: () => save(view),
+    }));
+    items.push({
+      label: t("sidebar.restoreIcons"),
+      icon: <RotateCcw size={14} />,
+      separatorBefore: true,
+      disabled: hidden.size === 0,
+      onSelect: () => save(),
+    });
+    if (panel) {
+      const moves = sidebarMoveActions(panel.view, t);
+      if (moves[0]) moves[0].separatorBefore = true;
+      items.push(...moves);
+    }
+    useContextMenu
+      .getState()
+      .open(x ?? rect.right, y ?? rect.top, items, trigger, t("sidebar.manageIcons"));
+  };
   const selectView = async (view: SidebarView) => {
     if (view === "tasks") {
       togglePanelAt(view, "sidebar");
@@ -132,6 +208,12 @@ export function ActivityBar() {
       icon: <Palette size={14} />,
       shortcut: shortcutFor("palette.open"),
       onSelect: () => useQuickAccess.getState().show(">"),
+    },
+    {
+      label: t("tour.title"),
+      icon: <BookOpen size={14} />,
+      shortcut: shortcutFor("tour.open"),
+      onSelect: openTour,
     },
     {
       label: t("nav.settings"),
@@ -185,8 +267,23 @@ export function ActivityBar() {
   ];
   return (
     <nav
+      ref={bar}
+      data-tour="activity"
       className="activitybar"
       aria-label={t("nav.workspace")}
+      aria-keyshortcuts="Shift+F10 ContextMenu"
+      tabIndex={-1}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        openMenu(event.target, event.clientX, event.clientY);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        openMenu(event.target);
+      }}
       onDragOver={(event) => {
         if (!event.dataTransfer.types.includes(SIDEBAR_MIME)) return;
         event.preventDefault();
@@ -206,7 +303,7 @@ export function ActivityBar() {
         useWorkspace.getState().returnSidebar(view);
       }}
     >
-      {views.map(({ view, Icon }) => {
+      {shown.map(({ view, Icon, label }) => {
         const id = sidebarTabId(view);
         const tab = tabs.find((tab) => tab.id === id);
         const docked = !!tab;
@@ -217,39 +314,47 @@ export function ActivityBar() {
         return (
           <IconButton
             key={view}
-            label={sidebarLabel(view, t)}
+            label={label}
             data-panel-trigger={view}
             active={expanded}
             aria-expanded={expanded}
             aria-controls={`sidebar-${view}`}
             onClick={() => void selectView(view)}
-            onContextMenu={(event) => {
-              event.preventDefault();
-              useContextMenu
-                .getState()
-                .open(
-                  event.clientX,
-                  event.clientY,
-                  sidebarMoveActions(view, t),
-                  event.currentTarget,
-                );
-            }}
           >
             <Icon size={21} />
           </IconButton>
         );
       })}
       <span className="activitybar__spacer" />
-      <IconButton label={t("palette.title")} onClick={() => useQuickAccess.getState().show(">")}>
-        <Search size={21} />
-      </IconButton>
-      <Menu
-        label={t("nav.settings")}
-        active={kind === "settings"}
-        items={settingsMenuItems}
-        menuClassName="activitybar-settings-menu"
-        trigger={<Settings size={21} />}
-      />
+      {showQuickAccess && (
+        <IconButton
+          data-tour="palette"
+          label={t("palette.title")}
+          onClick={() => useQuickAccess.getState().show(">")}
+        >
+          <Search size={21} />
+        </IconButton>
+      )}
+      {showSettings && (
+        <Menu
+          label={t("nav.settings")}
+          className="activitybar__settings"
+          active={kind === "settings"}
+          items={settingsMenuItems}
+          menuClassName="activitybar-settings-menu"
+          trigger={<Settings size={21} />}
+        />
+      )}
+      {!shown.length && !showQuickAccess && !showSettings && (
+        <IconButton
+          label={t("sidebar.manageIcons")}
+          data-activity-menu
+          aria-haspopup="menu"
+          onClick={(event) => openMenu(event.currentTarget)}
+        >
+          <MoreHorizontal size={21} />
+        </IconButton>
+      )}
     </nav>
   );
 }

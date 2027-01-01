@@ -22,6 +22,7 @@ import {
   history,
   main,
   marker,
+  prepareVerifiedBeta,
   source,
   versionFiles,
 } from "./automation.support.mjs";
@@ -76,6 +77,7 @@ test("immutable source reads retry transient GitHub server errors only", async (
 });
 
 test("stable and beta transforms update all desktop version files, are idempotent, and reject missing metadata", () => {
+  assert.equal(VERSION_PATHS.includes("CITATION.cff"), false);
   for (const version of ["0.26.2", "0.26.2-beta.1", "0.26.2-beta.2"]) {
     const updated = versionContents(versionFiles, version);
     for (const path of VERSION_PATHS) assert.ok(updated[path].includes(version), path);
@@ -126,7 +128,7 @@ test("one reviewed milestone drives both stable promotion and immutable Beta sna
         "chore(main): release 1.0.0",
       );
     } else {
-      assert.equal(await prepareBeta({ ...f, plan }), "v1.0.0-beta.1");
+      assert.equal(await prepareVerifiedBeta(f, plan), "v1.0.0-beta.1");
       assert.match(f.contents.get(`${generated}:CHANGELOG.md`), /\[1\.0\.0-beta\.1\]/);
     }
     assert.equal(f.references["heads/main"], main);
@@ -223,7 +225,7 @@ test("migration waits for main metadata, and an identical source creates no rele
 
 test("non-product-only changes do not create a stable promotion", async () => {
   for (const filename of [
-    "docs/en-us/development/releases.md",
+    "docs/en-us/development/release/releases.md",
     "scripts/release/publishing/releases.mjs",
     ".github/workflows/ci.yml",
     "src-tauri/src/mounts/negotiation/tests.rs",
@@ -241,6 +243,27 @@ test("non-product-only changes do not create a stable promotion", async () => {
   }
 });
 
+test("QA tools alone skip promotion but product changes and moves still count", async () => {
+  const f = fixture();
+  const files = [
+    { filename: "docs/en-us/development/acceptance/installer-acceptance.md", status: "modified" },
+    { filename: "scripts/qa/macos-upgrade/driver.m", status: "modified" },
+  ];
+  f.github.rest.repos.compareCommitsWithBasehead = async () => ({
+    data: { status: "ahead", total_commits: 1, commits: [source], files },
+  });
+  assert.equal((await planDevelopment(f)).version, undefined);
+  files.push({ filename: "src/terminal.ts", status: "modified" });
+  assert.equal((await planDevelopment(f)).version, "0.26.2");
+  files.pop();
+  files.push({
+    filename: "scripts/qa/terminal.ts",
+    previous_filename: "src/terminal.ts",
+    status: "renamed",
+  });
+  assert.equal((await planDevelopment(f)).version, "0.26.2");
+});
+
 test("refuses to discard main changes outside generated metadata", async () => {
   const f = fixture();
   f.files[SOURCE_PATH] = JSON.stringify({ ...marker, baseSha: baseline });
@@ -253,6 +276,20 @@ test("refuses to discard main changes outside generated metadata", async () => {
   await assert.rejects(planDevelopment(f), /merge main into dev/);
   f.github.rest.git.getTree = async () => ({ data: { tree: [], truncated: true } });
   await assert.rejects(planDevelopment(f), /truncated/);
+});
+
+test("allows non-versioned release metadata to differ from the promoted dev source", async () => {
+  for (const path of ["CITATION.cff", ".release-please-manifest.json"]) {
+    const f = fixture();
+    f.files[SOURCE_PATH] = JSON.stringify({ ...marker, baseSha: baseline });
+    f.github.rest.git.getTree = async ({ tree_sha }) => ({
+      data: {
+        truncated: false,
+        tree: [{ type: "blob", mode: "100644", path, sha: tree_sha }],
+      },
+    });
+    assert.equal((await planDevelopment(f)).version, "0.26.2", path);
+  }
 });
 
 test("hotfix protection permits main changes already incorporated into dev", async () => {

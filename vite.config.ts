@@ -1,12 +1,13 @@
 import react from "@vitejs/plugin-react";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vitest/config";
+import { fontsourceWoff2Plugin } from "./scripts/ci/build/fontsource-woff2.mjs";
 
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [fontsourceWoff2Plugin(), react()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -41,7 +42,7 @@ export default defineConfig({
     environment: "jsdom",
     environmentOptions: { jsdom: { url: "http://localhost/" } },
     globals: true,
-    setupFiles: ["./tests/setup.ts"],
+    setupFiles: ["./tests/support/setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}"],
     css: false,
     restoreMocks: true,

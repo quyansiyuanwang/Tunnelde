@@ -1,8 +1,9 @@
 import type { ComponentProps } from "react";
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/store/preferences/settings";
 import { useUpdates } from "@/store/updates";
-import { RegionColors } from "../RegionColors";
-import { FileIconThemeSetting } from "../FileIconThemeSetting";
+import { RegionColors } from "../appearance/RegionColors";
+import { FileIconThemeSetting } from "../appearance/FileIconThemeSetting";
+import { ApplicationIconSetting } from "../appearance/ApplicationIconSetting";
 import { PreferenceRowView } from "./PreferenceRowView";
 export type PreferenceRowProps = Omit<ComponentProps<typeof PreferenceRowView>, "services">;
 /** Main-document owner composition; native renderers supply their own effects. */
@@ -19,6 +20,7 @@ export function PreferenceRow(props: PreferenceRowProps) {
         updatesBusy,
         renderColors: (settings) => <RegionColors settings={settings} />,
         renderFileIcons: (props) => <FileIconThemeSetting {...props} />,
+        renderApplicationIcons: (props) => <ApplicationIconSetting {...props} />,
       }}
     />
   );

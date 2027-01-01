@@ -12,9 +12,9 @@ import {
   sourceToEditor,
   locationOffset,
 } from "@/features/editor/runtime/editorText";
-import { usePanelViewController } from "@/lib/panels/viewState";
-import { usePanelReadiness } from "@/lib/panels/usePanelReadiness";
-import type { PreviewFile } from "@/store/filePreview";
+import { usePanelViewController } from "@/lib/panels/state/viewState";
+import { usePanelReadiness } from "@/lib/panels/state/usePanelReadiness";
+import type { PreviewFile } from "@/store/files/filePreview";
 import type { EditorSelectionSnapshot } from "@/store/editors";
 import { usePreviewSyntax, type PreviewSyntaxSource } from "./usePreviewSyntax";
 import "@/features/editor/syntax/editorSyntax.css";
@@ -41,11 +41,13 @@ export function CodePreview({
   content,
   syntax,
   active,
+  onReady,
 }: {
   file: PreviewFile;
   content: string;
   syntax?: PreviewSyntaxSource;
   active: boolean;
+  onReady?(): void;
 }) {
   const { t } = useTranslation();
   const controller = usePanelViewController();
@@ -93,6 +95,9 @@ export function CodePreview({
     if (restored?.scrollLeft !== undefined) instance.scrollDOM.scrollLeft = restored.scrollLeft;
     if (!instance.dom.closest("[inert]")) instance.focus();
   }, [ready, content, map, file.line, file.column, restored]);
+  useLayoutEffect(() => {
+    if (ready) onReady?.();
+  }, [ready, onReady]);
   useLayoutEffect(
     () =>
       controller?.register("text.selection", () => {

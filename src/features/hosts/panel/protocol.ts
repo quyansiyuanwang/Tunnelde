@@ -1,3 +1,5 @@
+import type { HostColumnCommand } from "@/lib/hosts/columns";
+
 /** Private native UI commands. No credentials, raw host inputs or arbitrary IPC. */
 export interface HostPanelTarget {
   id: string;
@@ -10,6 +12,8 @@ export type HostPanelCommand =
         | "connect"
         | "open"
         | "edit"
+        | "editRoute"
+        | "editRdpSettings"
         | "delete"
         | "favorite"
         | "duplicate"
@@ -20,7 +24,8 @@ export type HostPanelCommand =
         | "processes"
         | "monitor"
         | "sftp"
-        | "installKey";
+        | "installKey"
+        | "importForwarding";
       host: HostPanelTarget;
     }
   | {
@@ -35,8 +40,14 @@ export type HostPanelCommand =
       group: HostPanelTarget | null;
       favorite: boolean;
     }
+  | {
+      operation: "moveGroup";
+      group: HostPanelTarget;
+      target: HostPanelTarget;
+      position: "before" | "after";
+    }
   | { operation: "newHost"; group: HostPanelTarget | null }
-  | { operation: "newGroup" | "importSsh" | "import" | "exportAll" }
+  | { operation: "newGroup" | "importSsh" | "import" | "exportAll" | "serverOverview" }
   | { operation: "editGroup" | "deleteGroup"; group: HostPanelTarget }
   | {
       operation: "plugin";
@@ -45,11 +56,7 @@ export type HostPanelCommand =
       command: string;
       fingerprint: string | null;
     }
-  | { operation: "view"; view: "tree" | "table" }
-  | { operation: "column"; key: string; command: "toggle" | "sort" }
-  | { operation: "resizeColumn"; key: string; width: number }
-  | { operation: "moveColumn"; from: string; to: string }
-  | { operation: "resetColumns" };
+  | HostColumnCommand;
 export interface HostPanelWindowAction {
   kind: "hosts";
   command: HostPanelCommand;

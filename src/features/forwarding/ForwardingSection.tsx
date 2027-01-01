@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { connectionPromptHost, type ConnectionPromptHost } from "@/features/connect/prompt";
-import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/viewState";
+import { PanelViewStateGroup, usePanelViewState } from "@/lib/panels/state/viewState";
 import { groupEditor as validGroupEditor, type ForwardGroupEditor } from "./model/viewState";
 import { ForwardGroupDialog } from "./components/ForwardGroupDialog";
 import { HelpHint } from "@/components/ui/form/HelpHint";
@@ -8,7 +8,6 @@ import { Plus, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, IconButton } from "@/components/ui/form/Button";
 import { ConnectDialog } from "@/features/connect/ConnectDialog";
-import { useDialogs } from "@/store/dialogs";
 import type { Host } from "@/lib/api/types";
 import { ForwardRuleEditor } from "./components/ForwardRuleEditor";
 import { ForwardingSurface } from "./components/ForwardingSurface";
@@ -24,18 +23,12 @@ import "./forwarding.css";
 export type { ForwardRule } from "./model/contract";
 export { forwardingSavePayload } from "./model/payload";
 
-export function ForwardingSection(props: { host: Host; embedded?: boolean }) {
-  const { t } = useTranslation();
-  const openHost = useDialogs((state) => state.openHost);
-  if (props.host.source)
-    return (
-      <section className="card">
-        <p className="connect__hint">{t("hostSources.configureHint")}</p>
-        <Button variant="secondary" size="sm" onClick={() => openHost(props.host)}>
-          {t("hostSources.saveCopy")}
-        </Button>
-      </section>
-    );
+export function ForwardingSection(props: {
+  host: Host;
+  embedded?: boolean;
+  hostActions?: ReactNode;
+}) {
+  if (props.host.source) return null;
   return (
     <ForwardingHostSection
       {...props}
@@ -60,6 +53,7 @@ export function ForwardingSection(props: { host: Host; embedded?: boolean }) {
 export interface ForwardingHostSectionProps {
   host: ConnectionPromptHost;
   embedded?: boolean;
+  hostActions?: ReactNode;
   renderSurface(props: ComponentProps<typeof ForwardingSurface>): ReactNode;
   renderConnection(connection: ConnectionRequest, controller: ForwardingController): ReactNode;
 }
@@ -77,6 +71,7 @@ export function ForwardingHostSection(props: ForwardingHostSectionProps) {
 function SavedForwardingSection({
   host,
   embedded = false,
+  hostActions,
   renderSurface,
   renderConnection,
 }: ForwardingHostSectionProps) {
@@ -102,6 +97,7 @@ function SavedForwardingSection({
                 size="sm"
                 leading={<Plus size={14} />}
                 disabled={busy}
+                data-tour="add-forward"
                 onClick={() => controller.add()}
               >
                 {t("forward.add")}
@@ -122,8 +118,11 @@ function SavedForwardingSection({
               >
                 <RefreshCw size={14} />
               </IconButton>
+              {hostActions}
             </div>
-          ) : null}
+          ) : (
+            hostActions
+          )}
         </header>
         {(rules.length > 0 || session) && !form && (
           <div className="forwarding__group-actions">
