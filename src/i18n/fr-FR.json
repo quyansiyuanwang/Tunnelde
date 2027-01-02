@@ -3570,7 +3570,7 @@
     "disconnected": "Déconnecté",
     "confirmConnect": "Confirmer la connexion",
     "confirmDisconnect": "Confirmer la déconnexion",
-    "connectWarning": "Ouvrir un terminal par hôte répertorié avec la méthode d’authentification configurée et les éventuels identifiants enregistrés ? Seules les clés d’hôte approuvées sont acceptées.",
+    "connectWarning": "Se connecter en arrière-plan aux hôtes répertoriés avec l’authentification configurée et les éventuels identifiants enregistrés ? Seules les clés d’hôte approuvées sont acceptées. Aucun onglet de terminal ne sera ouvert.",
     "disconnectWarning": "Fermer les sessions SSH indiquées ? Leurs onglets seront fermés et les commandes et transferts de fichiers en cours risquent d’être interrompus. Enregistrez d’abord votre travail.",
     "recover": "Connectez-vous à chaque hôte séparément pour vérifier sa clé ou fournir les identifiants manquants.",
     "queued": "En attente",
@@ -3580,7 +3580,7 @@
     "progress": "Traités {{done}} / {{total}} · Échecs {{failed}}",
     "closed": "Sessions fermées {{closed}} / {{total}}",
     "stop": "Arrêter les hôtes en attente",
-    "doubleClickMonitor": "Double-cliquez pour ouvrir la surveillance de cet hôte",
+    "doubleClickMonitor": "Cliquez pour sélectionner ou désélectionner cet hôte. Double-cliquez pour ouvrir le moniteur.",
     "back": "Retour à la vue d’ensemble"
   },
   "connections": {

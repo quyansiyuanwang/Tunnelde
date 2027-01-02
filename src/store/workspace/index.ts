@@ -61,7 +61,8 @@ export const useWorkspace = create<WorkspaceStore>((set) => {
       useNavigation.getState().rememberSidebar(view);
       set((state) => {
         const id = sidebarTabId(view);
-        const next = materializeSidebar(state, id);
+        // Opening the overview is a browse action. An explicit dock/drag still keeps the tab.
+        const next = materializeSidebar(state, id, view === "serverOverview");
         const owner = next.panes.find((item) => item.tabIds.includes(id));
         return owner
           ? {

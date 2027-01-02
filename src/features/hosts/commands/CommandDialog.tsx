@@ -61,11 +61,10 @@ interface Props {
   rows: ServerRow[];
   initialCommand: string;
   onBack: (result: { draft: string } | { retry: string[] }) => void;
-  onClose: () => void;
 }
 type Phase = "edit" | "preparing" | "review" | "running" | "stopping" | "done";
 
-export function CommandDialog({ rows, initialCommand, onBack, onClose }: Props) {
+export function CommandDialog({ rows, initialCommand, onBack }: Props) {
   const { t } = useTranslation();
   const [command, setCommand] = useState(initialCommand);
   const [phase, setPhase] = useState<Phase>("edit");
@@ -129,7 +128,8 @@ export function CommandDialog({ rows, initialCommand, onBack, onClose }: Props) 
   }
 
   const returnToSelection = () => onBack({ draft: command });
-  const back = reviewing || preparing ? cancelReview : editing ? returnToSelection : onClose;
+  const finish = () => onBack({ retry: retryable.map((row) => row.revision) });
+  const back = reviewing || preparing ? cancelReview : editing ? returnToSelection : finish;
   const visible = reviewing ? targets.map(({ row }) => row) : rows;
   return (
     <Dialog
@@ -154,11 +154,17 @@ export function CommandDialog({ rows, initialCommand, onBack, onClose }: Props) 
           </>
         ) : preparing || reviewing ? (
           <>
-            <Button key="cancel" autoFocus onClick={cancelReview}>
+            <Button key="cancel" autoFocus={preparing || !ready} onClick={cancelReview}>
               {t("common.cancel")}
             </Button>
             {reviewing && (
-              <Button variant="danger" disabled={!ready} onClick={() => void confirm()}>
+              <Button
+                key="confirm"
+                autoFocus
+                variant="danger"
+                disabled={!ready}
+                onClick={() => void confirm()}
+              >
                 {t("batchCommand.confirm")} ({ready})
               </Button>
             )}
@@ -175,15 +181,13 @@ export function CommandDialog({ rows, initialCommand, onBack, onClose }: Props) 
           </Button>
         ) : (
           <>
-            <Button onClick={() => onBack({ retry: retryable.map((row) => row.revision) })}>
-              {t("serverOverview.back")}
-            </Button>
+            <Button onClick={finish}>{t("serverOverview.back")}</Button>
             {retryable.length > 0 && (
               <Button variant="secondary" onClick={() => void review()}>
                 {t("batchCommand.retryIncomplete")} ({retryable.length})
               </Button>
             )}
-            <Button variant="primary" onClick={onClose}>
+            <Button key="close" autoFocus variant="primary" onClick={finish}>
               {t("common.close")}
             </Button>
           </>

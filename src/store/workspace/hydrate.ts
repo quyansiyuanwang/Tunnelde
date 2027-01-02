@@ -289,7 +289,8 @@ export function hydrateWorkspace(records: TabRecord[], set: SetWorkspace): void 
                   (tab) =>
                     tab.id === id &&
                     !tab.pinned &&
-                    ["host", "settings", "about", "knownHosts"].includes(tab.kind),
+                    (["host", "settings", "about", "knownHosts"].includes(tab.kind) ||
+                      (tab.kind === "sidebar" && sidebarViewOf(tab.id) === "serverOverview")),
                 ),
             );
             const tab = tabs.find((tab) => tab.id === preview);

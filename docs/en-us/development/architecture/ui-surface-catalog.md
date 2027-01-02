@@ -498,9 +498,11 @@ Connection details offers Reconnect on ended terminal rows whose saved SSH host 
 
 ## Server overview
 
-Open Server overview from the host panel or its view menu. Both docked and detached panels open the same main-window dialog. The search row counts saved SSH hosts and connected hosts. Title help explains the session scope. Each card shows the host, group, address and ordinary SSH session status. Long addresses can wrap after the username. Narrow footers group connection actions below the batch command. Short windows scroll the search row and cards together. Filtering clears the selection. A batch requires a second review of its destinations or the individual sessions to close.
+The Server overview button in the Hosts header opens a preview tab. Keeping or pinning the tab preserves it across navigation. The search row counts saved SSH hosts and connected hosts. Cards fit their contents by default and retain custom sizes. Click anywhere on a card to toggle its checkbox or double-click to open the monitor. Busy cards cannot be selected. Filtering clears the selection. In a narrow panel the connection actions wrap below Batch command. In short windows the search row and cards scroll together.
 
-Returning from the batch command editor to adjust the selection retains its unsent command in the current overview dialog only. Closing the overview clears it. After execution, returning selects only failed or stopped hosts and clears the draft. Editing a target invalidates its old selection. Retrying always requires fresh destination review and confirmation.
+Review destinations before connecting or check the individual sessions before disconnecting. Batch connect opens ordinary background SSH sessions without starting a shell or opening terminal tabs. Close, Back to overview and Escape dismiss completed results, leaving the overview in place with its filter, layout and scroll position.
+
+Returning from the batch command editor to adjust the selection retains its unsent command in the current overview only. Closing the overview clears it. After execution, returning selects only failed or stopped hosts and clears the draft. Editing a target invalidates its old selection. Retrying always requires fresh destination review and confirmation.
 
 At most four hosts run concurrently. Stop skips queued hosts. A changed host or replaced session fails its own item. Dedicated forwarding, mount and proxy sessions stay open. New trust decisions or missing credentials require opening the individual connection. Returning to the overview selects unfinished and failed items for another review.
 

@@ -2,7 +2,6 @@ import { createReviewedConnection } from "@/lib/api/connections/review";
 import { translateError } from "@/lib/api/errors";
 import type { Host, SshSession } from "@/lib/api/types";
 import { useSsh } from "@/store/session/ssh";
-import { useWorkspace } from "@/store/workspace";
 import type { HostPanelData } from "../panel/projection";
 import { hostPanelSource } from "../panel/source";
 
@@ -84,30 +83,39 @@ export function checkHost({ host, revision }: ServerRow) {
     throw new Error("ssh.connectionChanged");
 }
 
-async function connect(row: ServerRow) {
+function checkDisconnected(row: ServerRow) {
   checkHost(row);
+  const { sessions } = useSsh.getState();
+  if (row.sessions.length || sessions.some((s) => s.hostId === row.host.id && ordinary(s)))
+    throw new Error("ssh.sessionBusy");
+}
+
+async function connect(row: ServerRow) {
+  checkDisconnected(row);
   const hostId = row.host.id;
   const ssh = useSsh.getState();
-  if (
-    row.sessions.length ||
-    ssh.connectingHostIds.includes(hostId) ||
-    ssh.sessions.some((session) => session.hostId === hostId && ordinary(session))
-  )
-    throw new Error("ssh.sessionBusy");
+  if (ssh.connectingHostIds.includes(hostId)) throw new Error("ssh.sessionBusy");
 
   // Use the same native destination and trust checks as the single-host prompt.
   // Never collect passwords or approve an unfamiliar key for a whole batch.
   const reviewed = createReviewedConnection(row.host);
   let failure: unknown;
   const session = await ssh.connect(
-    { hostId, cols: 120, rows: 32 },
+    { hostId, background: true, cols: 120, rows: 32 },
     (error) => {
       failure = error;
     },
-    { key: reviewed.key, connect: reviewed.connect },
+    {
+      key: reviewed.key,
+      connect: async (request) => {
+        // Another session can arrive while native code prepares the reviewed route.
+        await reviewed.prepare();
+        checkDisconnected(row);
+        return reviewed.connect(request);
+      },
+    },
   );
   if (!session) throw failure ?? new Error("error.generic");
-  useWorkspace.getState().openTerminal(session);
 }
 
 async function disconnect(row: ServerRow): Promise<ServerResult> {

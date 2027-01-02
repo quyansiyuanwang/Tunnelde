@@ -3571,7 +3571,7 @@
     "disconnected": "Desconectado",
     "confirmConnect": "Confirmar conexão",
     "confirmDisconnect": "Confirmar desconexão",
-    "connectWarning": "Abrir um terminal por host listado usando a autenticação configurada e as credenciais salvas disponíveis? Somente chaves de host confiáveis são aceitas.",
+    "connectWarning": "Conectar aos hosts listados em segundo plano usando a autenticação configurada e as credenciais salvas disponíveis? Somente chaves de host confiáveis são aceitas. Nenhuma aba de terminal será aberta.",
     "disconnectWarning": "Encerrar as sessões SSH listadas? As abas correspondentes serão fechadas e os comandos e transferências de arquivos em andamento poderão ser interrompidos. Salve seu trabalho primeiro.",
     "recover": "Conecte-se individualmente para verificar a chave do host ou fornecer as credenciais que faltam.",
     "queued": "Na fila",
@@ -3581,7 +3581,7 @@
     "progress": "Processados {{done}} / {{total}} · Falhas {{failed}}",
     "closed": "Sessões encerradas {{closed}} / {{total}}",
     "stop": "Parar hosts na fila",
-    "doubleClickMonitor": "Clique duas vezes para abrir o monitoramento deste host",
+    "doubleClickMonitor": "Clique para selecionar ou desmarcar este host. Clique duas vezes para abrir o monitor.",
     "back": "Voltar à visão geral"
   },
   "connections": {

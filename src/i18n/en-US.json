@@ -3651,7 +3651,7 @@
     "disconnected": "Disconnected",
     "confirmConnect": "Confirm connect",
     "confirmDisconnect": "Confirm disconnect",
-    "connectWarning": "Open one terminal per listed host using its configured authentication and any saved credentials? Only trusted host keys are accepted.",
+    "connectWarning": "Connect to the listed hosts in the background using their configured authentication and any saved credentials? Only trusted host keys are accepted. No terminal tabs will open.",
     "disconnectWarning": "Close the listed SSH sessions? This closes their tabs and can interrupt running commands and file transfers. Save your work first.",
     "recover": "Connect individually to review a host key or supply missing credentials.",
     "queued": "Queued",
@@ -3661,7 +3661,7 @@
     "progress": "Processed {{done}} / {{total}} · Failed {{failed}}",
     "closed": "Closed {{closed}} / {{total}}",
     "stop": "Stop queued hosts",
-    "doubleClickMonitor": "Double-click to open this host's monitor",
+    "doubleClickMonitor": "Click to select or clear this host. Double-click to open its monitor.",
     "back": "Back to overview"
   },
   "connections": {

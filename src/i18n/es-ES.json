@@ -3570,7 +3570,7 @@
     "disconnected": "Desconectado",
     "confirmConnect": "Confirmar conexión",
     "confirmDisconnect": "Confirmar desconexión",
-    "connectWarning": "¿Abrir una terminal por cada host de la lista con la autenticación configurada y las credenciales guardadas disponibles? Solo se aceptan claves de host de confianza.",
+    "connectWarning": "¿Conectarse en segundo plano a los hosts de la lista con la autenticación configurada y las credenciales guardadas disponibles? Solo se aceptan claves de host de confianza. No se abrirán pestañas de terminal.",
     "disconnectWarning": "¿Cerrar las sesiones SSH de la lista? Se cerrarán sus pestañas y podrían interrumpirse los comandos y las transferencias de archivos en curso. Guarda primero tu trabajo.",
     "recover": "Conéctate por separado para revisar la clave del host o indicar las credenciales que faltan.",
     "queued": "En cola",
@@ -3580,7 +3580,7 @@
     "progress": "Procesados {{done}} / {{total}} · Fallos {{failed}}",
     "closed": "Sesiones cerradas {{closed}} / {{total}}",
     "stop": "Detener hosts en cola",
-    "doubleClickMonitor": "Haz doble clic para abrir la monitorización de este host",
+    "doubleClickMonitor": "Haz clic para seleccionar o deseleccionar este host. Haz doble clic para abrir el monitor.",
     "back": "Volver a la vista general"
   },
   "connections": {

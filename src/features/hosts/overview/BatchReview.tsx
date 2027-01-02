@@ -1,5 +1,5 @@
 import { CheckCircle2, CircleAlert, TriangleAlert } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/form/Button";
 import { Dialog } from "@/components/ui/overlay/Dialog";
@@ -35,12 +35,12 @@ function Outcome({ result, sessions }: { result?: ServerResult; sessions: number
 interface Props {
   batch: ServerBatch;
   onBack: (retry?: string[]) => void;
-  onClose: () => void;
 }
 
-export function BatchReview({ batch, onBack, onClose }: Props) {
+export function BatchReview({ batch, onBack }: Props) {
   const { t, i18n } = useTranslation();
   const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
   const [phase, setPhase] = useState<"review" | "running" | "done">("review");
   const [results, setResults] = useState(new Map<string, ServerResult>());
   const { rows, action } = batch;
@@ -53,6 +53,8 @@ export function BatchReview({ batch, onBack, onClose }: Props) {
   const retry = rows
     .filter((row) => results.get(row.revision)?.state !== "success")
     .map((row) => row.revision);
+
+  const dismiss = () => onBack(reviewing ? undefined : retry);
 
   async function confirm() {
     if (controller.current) return;
@@ -78,14 +80,16 @@ export function BatchReview({ batch, onBack, onClose }: Props) {
       }
       dismissible={!running}
       closeLabel={t(reviewing ? "common.cancel" : "common.close")}
-      onClose={reviewing ? () => onBack() : onClose}
+      onClose={dismiss}
       footer={
         reviewing ? (
           <>
-            <Button autoFocus onClick={() => onBack()}>
-              {t("common.cancel")}
-            </Button>
-            <Button variant={connecting ? "primary" : "danger"} onClick={() => void confirm()}>
+            <Button onClick={dismiss}>{t("common.cancel")}</Button>
+            <Button
+              autoFocus
+              variant={connecting ? "primary" : "danger"}
+              onClick={() => void confirm()}
+            >
               {t(connecting ? "serverOverview.confirmConnect" : "serverOverview.confirmDisconnect")}{" "}
               ({total})
             </Button>
@@ -96,8 +100,8 @@ export function BatchReview({ batch, onBack, onClose }: Props) {
           </Button>
         ) : (
           <>
-            <Button onClick={() => onBack(retry)}>{t("serverOverview.back")}</Button>
-            <Button variant="primary" onClick={onClose}>
+            <Button onClick={dismiss}>{t("serverOverview.back")}</Button>
+            <Button autoFocus key="close" variant="primary" onClick={dismiss}>
               {t("common.close")}
             </Button>
           </>

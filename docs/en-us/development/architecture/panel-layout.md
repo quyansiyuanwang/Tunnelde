@@ -48,7 +48,7 @@ rather than implementing another pointer listener or persistence mechanism.
 
 ## Integrated workbench panels
 
-New tabs use the shared insertion boundary's replaceable preview default. A forwarding host opens in that preview slot. Double-clicking its tab or selecting Keep open retains it. Resource-owning sessions, file editors and materialized sidebars explicitly request retained tabs. Existing restored tabs preserve their saved preview state.
+New tabs use the shared insertion boundary's replaceable preview default. Forwarding hosts and Server overview open in that preview slot. Double-clicking its tab or selecting Keep open retains it. Resource-owning sessions, file editors, other sidebars and panels dragged into the workspace request retained tabs. Existing restored tabs preserve their saved preview state.
 
 `WorkbenchPanel` is the default container for built-in and contributed sidebar
 views. It composes shared chrome, movement controls, a presentation store and the

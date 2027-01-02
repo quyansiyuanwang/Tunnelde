@@ -84,20 +84,6 @@
   border-top: 1px solid var(--td-border);
 }
 
-label.server-overview__row:hover {
-  background: var(--td-hover);
-}
-
-.server-overview__row:has(:checked) {
-  background: color-mix(in srgb, var(--td-accent) 10%, transparent);
-}
-
-.server-overview__row input {
-  flex: none;
-  margin: 0;
-  accent-color: var(--td-accent);
-}
-
 .server-overview__identity {
   min-width: 0;
   flex: 1;
@@ -160,7 +146,7 @@ label.server-overview__row:hover {
 }
 
 @container (max-width: 480px) {
-  .server-overview .td-dialog__foot:has(.server-overview__selection) {
+  .server-overview .server-overview__footer {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -182,53 +168,30 @@ label.server-overview__row:hover {
   .server-overview__failure {
     max-width: 100%;
   }
-
-  label.server-overview__row .server-overview__status {
-    margin-inline-start: 23px;
-  }
-}
-
-.server-overview__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
-  gap: 10px;
-  overflow: auto;
-  max-height: min(550px, 58vh);
-  padding: 2px;
-}
-
-/* Let the dialog body scroll as a unit when its toolbar would crowd out the cards. */
-@media (max-height: 520px) {
-  .server-overview__cards {
-    flex: none;
-    max-height: none;
-    overflow: visible;
-  }
 }
 
 .server-overview__card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
-  align-items: start;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
   padding: 12px;
-  gap: 12px 8px;
-  border: 1px solid var(--td-border);
-  border-radius: var(--td-radius-sm);
+  gap: 12px;
   cursor: pointer;
 }
 .server-overview__card:not(:has(:disabled)):hover {
   background: var(--td-hover);
 }
 .server-overview__card:has(:checked) {
-  border-color: var(--td-accent);
+  box-shadow: inset 0 0 0 1px var(--td-accent);
   background: color-mix(in srgb, var(--td-accent) 7%, transparent);
 }
 .server-overview__card:has(:disabled) {
   cursor: default;
 }
 .server-overview__card:has(:focus-visible) {
-  box-shadow: var(--td-focus);
+  outline: 2px solid var(--td-accent);
+  outline-offset: -2px;
 }
 .server-overview__card input {
   margin: 2px 0 0;
@@ -242,15 +205,19 @@ label.server-overview__row:hover {
 .server-overview__heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 3px 8px;
 }
 .server-overview__heading .server-overview__status {
+  align-items: center;
   font-size: 12px;
 }
+.server-overview__heading .server-overview__status svg {
+  margin-block-start: 0;
+}
 .server-load {
-  grid-column: 1/-1;
+  margin-block-start: auto;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   text-align: center;
@@ -274,7 +241,7 @@ label.server-overview__row:hover {
   font-weight: 600;
 }
 .server-load__gauge svg {
-  width: 54px;
+  width: min(100%, 54px);
   fill: none;
   stroke: var(--td-border);
   stroke-width: 3;
@@ -319,20 +286,18 @@ label.server-overview__row:hover {
   border-top: 1px solid var(--td-border);
 }
 .server-overview__dashboard .monitor-widget {
-  --widget-default-height: 300px;
+  height: auto;
+  min-height: var(--widget-height, 0px);
+}
+.server-overview__dashboard:not([data-editing]) .monitor-widget__head {
+  display: none;
 }
 .server-overview__dashboard .monitor-widget__body {
+  display: flex;
+  flex: 1 0 auto;
+  padding: 0;
   overflow: visible;
   overscroll-behavior: auto;
-}
-.server-overview__dashboard .server-overview__card {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  border: 0;
-  padding: 0;
-  gap: 12px;
-  min-width: 0;
 }
 .server-overview__select {
   display: flex;

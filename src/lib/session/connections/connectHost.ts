@@ -21,6 +21,17 @@ export function externalConnectionRequest(host: Host) {
   return { method: protocol, host: host.host, port: host.port };
 }
 
+/** Forwarding, mount and proxy transports belong to their rules, never to host views. */
+export function reusableHostSession(hostId: string) {
+  const { sessions, disconnectingSessionIds } = useSsh.getState();
+  return sessions.find(
+    (session) =>
+      session.hostId === hostId &&
+      (session.purpose == null || session.purpose === "terminal") &&
+      !disconnectingSessionIds.includes(session.id),
+  );
+}
+
 /** The backend verifies the actual server key before authenticating with the vault. */
 export async function connectHostDirectly(
   host: Host,
@@ -63,12 +74,7 @@ export async function connectHostDirectly(
     return;
   }
   if (after === "monitor") {
-    const existing = useSsh
-      .getState()
-      .sessions.find(
-        (item) =>
-          item.hostId === host.id && item.purpose !== "forwarding" && item.purpose !== "mounts",
-      );
+    const existing = reusableHostSession(host.id);
     if (existing) {
       useWorkspace.getState().openMonitor(existing);
       return;

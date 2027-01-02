@@ -34,7 +34,7 @@ export function insert(
             item.preview &&
             (replacePreviewId === undefined || item.id === replacePreviewId) &&
             !item.pinned &&
-            !item.hidden &&
+            (!item.hidden || sidebarViewOf(item.id) === "serverOverview") &&
             owner?.tabIds.includes(item.id) &&
             !useEditors.getState().isDirty(item.id),
         )
@@ -75,7 +75,11 @@ export function insert(
   return { tabs, ...settle(panes, ownerId, state.split, state.layout, tabs) };
 }
 
-export function materializeSidebar(state: WorkspaceStore, id: string): WorkspaceStore {
+export function materializeSidebar(
+  state: WorkspaceStore,
+  id: string,
+  preview = false,
+): WorkspaceStore {
   const view = sidebarViewOf(id);
   if (!view) return state;
   panelPresentation(view).getState().close();
@@ -91,7 +95,7 @@ export function materializeSidebar(state: WorkspaceStore, id: string): Workspace
       title: sidebarTitle(view),
       hostId: null,
       pinned: false,
-      preview: false,
+      preview,
     }),
   };
 }

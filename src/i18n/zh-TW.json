@@ -3559,7 +3559,7 @@
     "disconnected": "未連線",
     "confirmConnect": "確認連線",
     "confirmDisconnect": "確認中斷連線",
-    "connectWarning": "使用各主機設定的驗證方式和已儲存的認證資料，為清單中的每台主機開啟一個終端機？僅接受受信任的主機金鑰。",
+    "connectWarning": "使用各主機設定的驗證方式與已儲存的認證資料，在背景連線至清單中的主機？僅接受已信任的主機金鑰，不會開啟終端機分頁。",
     "disconnectWarning": "中斷列出的 SSH 工作階段？相關分頁將關閉，執行中的命令和檔案傳輸可能中斷。請先儲存工作。",
     "recover": "請個別連線至主機以核對主機金鑰或補齊認證資料。",
     "queued": "排隊中",
@@ -3569,7 +3569,7 @@
     "progress": "已處理 {{done}} / {{total}} · 失敗 {{failed}}",
     "closed": "已中斷 {{closed}} / {{total}}",
     "stop": "停止佇列中的主機",
-    "doubleClickMonitor": "雙擊開啟此主機的監控",
+    "doubleClickMonitor": "按一下以選取或取消選取此主機，按兩下開啟主機監控。",
     "back": "返回總覽"
   },
   "connections": {

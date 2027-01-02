@@ -9,7 +9,7 @@ import { hostPanelSource } from "@/features/hosts/panel/source";
 import { ServerOverview } from "@/features/hosts/overview/ServerOverview";
 import { api } from "@/lib/api/ipc";
 import type { CommandOutcome } from "@/lib/api/connections/batch";
-import type { Host, SshSession } from "@/lib/api/types";
+import { host, session } from "./fixtures";
 import { useHosts } from "@/store/hosts/hosts";
 import { useSsh } from "@/store/session/ssh";
 import { useWorkspace } from "@/store/workspace";
@@ -22,39 +22,6 @@ vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
     constructor(public onmessage: (message: unknown) => void) {}
   },
 }));
-
-function host(id: string): Host {
-  return {
-    id,
-    name: `Server ${id}`,
-    host: `${id}.example.invalid`,
-    port: 22,
-    username: "ops",
-    groupId: null,
-    authMethod: "key",
-    keyPath: null,
-    favorite: false,
-    color: null,
-    tags: [id === "b" ? "prod" : "lab"],
-    note: null,
-    sortOrder: 0,
-    lastUsedAt: null,
-    createdAt: 1,
-    updatedAt: 1,
-  };
-}
-
-function session(hostId: string, id = hostId): SshSession {
-  return {
-    id,
-    hostId,
-    title: hostId,
-    address: `ops@${hostId}.example.invalid:22`,
-    cols: 120,
-    rows: 32,
-    connectedAt: 10,
-  };
-}
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const check = (id: string) =>
@@ -81,7 +48,7 @@ beforeEach(() => {
       return { review: { hostId: args.displayed.id, revision: "review" }, jumpHosts: [] };
     if (command === "connection_review_connect") {
       if (args.request.hostId === "b") throw new Error("ssh.hostKeyUntrusted");
-      return session(args.request.hostId);
+      return { ...session(args.request.hostId), terminal: !args.request.background };
     }
     throw new Error(command);
   });
@@ -109,6 +76,9 @@ it("opens from a header icon as a workspace panel without adding overview to col
       true,
     ),
   );
+  expect(
+    useWorkspace.getState().tabs.find((tab) => tab.id === "sidebar:serverOverview")?.preview,
+  ).toBe(true);
   expect(screen.queryByRole("dialog", { name: "Server overview" })).toBeNull();
   const showMain = vi.fn();
   await act(() => executeHostPanelCommand({ operation: "serverOverview" }, showMain));
@@ -136,7 +106,7 @@ it("selects only available visible saved hosts and clears selection on a new fil
     connectingHostIds: ["c"],
     disconnectingSessionIds: ["a"],
   });
-  render(<ServerOverview onClose={vi.fn()} />);
+  render(<ServerOverview />);
   expect(screen.getByText("Saved hosts 3 · Connected 2")).toBeTruthy();
   expect(check("a").disabled).toBe(true);
   expect(check("c").disabled).toBe(true);
@@ -190,13 +160,13 @@ it("awaits direct connection and opens the requested monitor for a disconnected 
 
 it("requires confirmation, uses reviewed connections and keeps failed hosts selected for a new review", async () => {
   useSsh.setState({ sessions: [session("c")] });
-  render(<ServerOverview onClose={vi.fn()} />);
+  render(<ServerOverview />);
   fireEvent.click(check("a"));
   fireEvent.click(check("b"));
   fireEvent.click(check("c"));
   expect(button("Disconnect (1)").disabled).toBe(false);
   fireEvent.click(button("Connect (2)"));
-  expect(screen.queryByText("Server c")).toBeNull();
+  expect(within(screen.getByRole("dialog")).queryByText("Server c")).toBeNull();
   expect(screen.getByText(/Only trusted host keys/)).toBeTruthy();
   fireEvent.keyDown(window, { key: "Escape" });
   expect(invoke).not.toHaveBeenCalled();
@@ -206,7 +176,8 @@ it("requires confirmation, uses reviewed connections and keeps failed hosts sele
   await screen.findByText("Processed 2 / 2 · Failed 1");
   expect(screen.getByText("Trust this host key first")).toBeTruthy();
   expect(screen.getByText("Succeeded")).toBeTruthy();
-  expect(openTerminal).toHaveBeenCalledExactlyOnceWith(session("a"));
+  expect(openTerminal).not.toHaveBeenCalled();
+  expect(useSsh.getState().sessions).toContainEqual({ ...session("a"), terminal: false });
   expect(invoke.mock.calls.map(([command]) => command)).toEqual([
     "connection_review_prepare",
     "connection_review_prepare",
@@ -215,7 +186,7 @@ it("requires confirmation, uses reviewed connections and keeps failed hosts sele
   ]);
   expect(invoke).toHaveBeenCalledWith("connection_review_connect", {
     review: { hostId: "a", revision: "review" },
-    request: { hostId: "a", cols: 120, rows: 32 },
+    request: { hostId: "a", background: true, cols: 120, rows: 32 },
   });
   fireEvent.click(button("Back to overview"));
   expect(check("a").checked).toBe(false);
@@ -238,12 +209,12 @@ it("closes only reviewed ordinary sessions, reports partial failure, and continu
     ],
   });
   vi.mocked(api.sshDisconnect).mockRejectedValueOnce(new Error("ssh.sessionBusy"));
-  render(<ServerOverview onClose={vi.fn()} />);
+  render(<ServerOverview />);
   expect(within(check("c").closest("label")!).getByText("Disconnected")).toBeTruthy();
   fireEvent.click(button("Select visible"));
   fireEvent.click(button("Disconnect (2)"));
   expect(screen.getByText(/Save your work first/)).toBeTruthy();
-  expect(screen.getByText("2 active sessions")).toBeTruthy();
+  expect(within(screen.getByRole("dialog")).getByText("2 active sessions")).toBeTruthy();
   fireEvent.keyDown(window, { key: "Escape" });
   expect(api.sshDisconnect).not.toHaveBeenCalled();
   fireEvent.click(button("Disconnect (2)"));
@@ -259,11 +230,16 @@ it("closes only reviewed ordinary sessions, reports partial failure, and continu
     "proxy",
     "later",
   ]);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(check("a").checked).toBe(true);
+  expect(check("b").checked).toBe(false);
+  expect(check("c").checked).toBe(false);
 });
 
 it("refuses stale host incarnations and replacement sessions at confirmation", async () => {
   useSsh.setState({ sessions: [session("a"), session("b")] });
-  render(<ServerOverview onClose={vi.fn()} />);
+  render(<ServerOverview />);
   fireEvent.click(button("Select visible"));
   fireEvent.click(button("Disconnect (2)"));
   act(() => {
@@ -285,17 +261,16 @@ it("limits concurrency to four and can stop queued hosts while admitted operatio
     if (command === "connection_review_prepare")
       return { review: { hostId: args.displayed.id, revision: "review" }, jumpHosts: [] };
     await new Promise<void>((resolve) => release.push(resolve));
-    return session(args.request.hostId);
+    return { ...session(args.request.hostId), terminal: !args.request.background };
   });
-  const close = vi.fn();
-  render(<ServerOverview onClose={close} />);
+  render(<ServerOverview />);
   fireEvent.click(button("Select visible"));
   fireEvent.click(button("Connect (6)"));
   fireEvent.click(button("Confirm connect (6)"));
   await waitFor(() => expect(release).toHaveLength(4));
   expect(screen.getAllByText("Queued")).toHaveLength(2);
   fireEvent.keyDown(window, { key: "Escape" });
-  expect(close).not.toHaveBeenCalled();
+  expect(screen.getByRole("dialog")).toBeTruthy();
   await act(async () => release[0]!());
   expect(release).toHaveLength(5);
   fireEvent.click(button("Stop queued hosts"));
@@ -303,11 +278,12 @@ it("limits concurrency to four and can stop queued hosts while admitted operatio
   expect(release).toHaveLength(5);
   expect(screen.getAllByText("Succeeded")).toHaveLength(5);
   expect(screen.getByText("Stopped")).toBeTruthy();
-  expect(openTerminal).toHaveBeenCalledTimes(5);
+  expect(openTerminal).not.toHaveBeenCalled();
+  expect(useSsh.getState().sessions).toHaveLength(5);
 });
 
 it("keeps the unsent command while correcting targets and discards it on overview close", async () => {
-  const view = render(<ServerOverview onClose={vi.fn()} />);
+  const view = render(<ServerOverview />);
   fireEvent.click(check("a"));
   fireEvent.click(button("Batch command (1)"));
   const input = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Shell command" });
@@ -329,7 +305,7 @@ it("keeps the unsent command while correcting targets and discards it on overvie
   fireEvent.keyDown(window, { key: "Escape" });
   expect(check("b").checked).toBe(true);
   view.unmount();
-  render(<ServerOverview onClose={vi.fn()} />);
+  render(<ServerOverview />);
   fireEvent.click(check("b"));
   fireEvent.click(button("Batch command (1)"));
   expect(input().value).toBe("");
@@ -355,7 +331,7 @@ it("reviews each selected command target and attributes SSH output to its host",
     throw new Error(command);
   });
 
-  render(<ServerOverview onClose={vi.fn()} />);
+  render(<ServerOverview />);
   fireEvent.click(check("a"));
   fireEvent.click(check("b"));
   fireEvent.click(button("Batch command (2)"));
@@ -363,12 +339,13 @@ it("reviews each selected command target and attributes SSH output to its host",
   expect(screen.getByText("Targets (2)")).toBeTruthy();
   expect(screen.getByRole("region", { name: "Server a" })).toBeTruthy();
   expect(screen.getByRole("region", { name: "Server b" })).toBeTruthy();
-  expect(screen.queryByText("Server c")).toBeNull();
+  expect(within(screen.getByRole("dialog")).queryByText("Server c")).toBeNull();
   fireEvent.change(screen.getByRole("textbox", { name: "Shell command" }), {
     target: { value: "hostname" },
   });
   fireEvent.click(button("Review targets (2)"));
-  await screen.findByRole("button", { name: "Confirm and run (2)" });
+  const confirm = await screen.findByRole("button", { name: "Confirm and run (2)" });
+  expect(document.activeElement).toBe(confirm);
 
   expect(
     invoke.mock.calls
@@ -419,7 +396,7 @@ it("requires a fresh review to retry a failed command and preserves successful o
     }
     throw new Error(command);
   });
-  render(<ServerOverview onClose={vi.fn()} />);
+  render(<ServerOverview />);
   fireEvent.click(check("a"));
   fireEvent.click(check("b"));
   fireEvent.click(button("Batch command (2)"));
@@ -459,7 +436,7 @@ it("rejects a changed command host at confirmation while other selected hosts co
       };
     throw new Error(command);
   });
-  render(<ServerOverview onClose={vi.fn()} />);
+  render(<ServerOverview />);
   fireEvent.click(check("a"));
   fireEvent.click(check("b"));
   fireEvent.click(button("Batch command (2)"));
@@ -505,7 +482,7 @@ it("recovers a failed stop in the owning host row while retaining other results"
     }
     throw new Error(command);
   });
-  render(<ServerOverview onClose={vi.fn()} />);
+  render(<ServerOverview />);
   fireEvent.click(check("a"));
   fireEvent.click(check("b"));
   fireEvent.click(button("Batch command (2)"));
@@ -525,7 +502,12 @@ it("recovers a failed stop in the owning host row while retaining other results"
     within(screen.getByRole("region", { name: "Server b" })).getByText("partial b"),
   ).toBeTruthy();
   expect(button("Retry failed or stopped (2)")).toBeTruthy();
-  fireEvent.click(button("Back to overview"));
+  const close = within(screen.getByRole("dialog").querySelector("footer")!).getByRole("button", {
+    name: "Close",
+  });
+  expect(document.activeElement).toBe(close);
+  fireEvent.click(close);
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText("2 selected")).toBeTruthy();
   fireEvent.click(button("Batch command (2)"));
   expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Shell command" }).value).toBe(
@@ -551,7 +533,7 @@ it("samples one matching SSH session per visible server and skips stale and dedi
     load: [0.5, 0.7, 0.9],
     sampledAt: Date.now(),
   } as Awaited<ReturnType<typeof api.remoteStats>>);
-  const view = render(<ServerOverview onClose={vi.fn()} />);
+  const view = render(<ServerOverview />);
   await waitFor(() => expect(api.remoteStats).toHaveBeenCalledExactlyOnceWith("overview-sample-a"));
   expect(await screen.findByText(/0.50.*0.70.*0.90/)).toBeTruthy();
   expect(api.remoteStats).toHaveBeenCalledExactlyOnceWith("overview-sample-a");
@@ -571,7 +553,7 @@ it("samples the native IPv6 endpoint while showing an unambiguous address and po
     cpuPercent: 42,
     sampledAt: Date.now(),
   } as Awaited<ReturnType<typeof api.remoteStats>>);
-  render(<ServerOverview onClose={vi.fn()} />);
+  render(<ServerOverview />);
   expect(screen.getByText("ops@[2001:db8::10]:2222")).toBeTruthy();
   expect(api.remoteStats).toHaveBeenCalledExactlyOnceWith("current-ipv6");
   expect(await screen.findByText("42%")).toBeTruthy();
@@ -580,7 +562,7 @@ it("samples the native IPv6 endpoint while showing an unambiguous address and po
 it("distinguishes a sampling failure from a disconnected server in the card status", async () => {
   useSsh.setState({ sessions: [session("a", "failed-sample")] });
   vi.mocked(api.remoteStats).mockRejectedValueOnce(new Error("ssh.sessionBusy"));
-  render(<ServerOverview onClose={vi.fn()} />);
+  render(<ServerOverview />);
   const card = within(check("a").closest(".server-overview__card")!);
   expect((await card.findByRole("status")).textContent).toContain("The session is busy");
   expect(within(check("b").closest(".server-overview__card")!).queryByRole("status")).toBeNull();

@@ -3558,7 +3558,7 @@
     "disconnected": "Getrennt",
     "confirmConnect": "Verbindung bestätigen",
     "confirmDisconnect": "Trennung bestätigen",
-    "connectWarning": "Für jeden aufgeführten Host ein Terminal mit der konfigurierten Anmeldung und ggf. gespeicherten Zugangsdaten öffnen? Nur vertrauenswürdige Hostschlüssel werden akzeptiert.",
+    "connectWarning": "Im Hintergrund mit den aufgeführten Hosts verbinden und dafür die konfigurierte Authentifizierung und gespeicherte Anmeldedaten verwenden? Nur vertrauenswürdige Hostschlüssel werden akzeptiert. Es werden keine Terminal-Tabs geöffnet.",
     "disconnectWarning": "Aufgeführte SSH-Sitzungen schließen? Die zugehörigen Tabs werden geschlossen. Laufende Befehle und Dateiübertragungen können abbrechen. Speichern Sie zuerst Ihre Arbeit.",
     "recover": "Stellen Sie die Verbindung einzeln her, um den Hostschlüssel zu prüfen oder fehlende Zugangsdaten einzugeben.",
     "queued": "In Warteschlange",
@@ -3568,7 +3568,7 @@
     "progress": "Bearbeitet {{done}} / {{total}} · Fehlgeschlagen {{failed}}",
     "closed": "Geschlossen {{closed}} / {{total}}",
     "stop": "Wartende Hosts stoppen",
-    "doubleClickMonitor": "Doppelklicken, um die Überwachung dieses Hosts zu öffnen",
+    "doubleClickMonitor": "Klicken, um diesen Host aus- oder abzuwählen. Doppelklicken, um den Monitor zu öffnen.",
     "back": "Zurück zur Übersicht"
   },
   "connections": {

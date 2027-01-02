@@ -45,7 +45,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   apiMock.markHostUsed.mockResolvedValue(undefined);
   useDialogs.setState({ dialog: { kind: "none" } });
-  useSsh.setState({ sessions: [], connectingHostId: null, connectingHostIds: [] });
+  useSsh.setState({
+    sessions: [],
+    connectingHostId: null,
+    connectingHostIds: [],
+    disconnectingSessionIds: [],
+  });
 });
 
 describe("direct host connection", () => {
@@ -223,7 +228,14 @@ describe("direct host connection", () => {
       rows: 32,
       connectedAt: Date.now(),
     } as const;
-    useSsh.setState({ sessions: [session] });
+    useSsh.setState({
+      disconnectingSessionIds: ["closing"],
+      sessions: [
+        { ...session, id: "proxy", purpose: "proxy", terminal: false },
+        { ...session, id: "closing" },
+        session,
+      ],
+    });
     await connectHostDirectly(host, "monitor");
     expect(openMonitor).toHaveBeenCalledExactlyOnceWith(session);
     expect(apiMock.sshConnect).not.toHaveBeenCalled();

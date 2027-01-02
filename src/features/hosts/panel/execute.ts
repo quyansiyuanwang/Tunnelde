@@ -2,7 +2,6 @@ import { savedHostInput } from "@/lib/hosts/sources";
 import { openHostEditor } from "@/store/workspace/hostEditor";
 import type { HostPanelCommand, HostPanelTarget } from "./protocol";
 import { hostPanelSource } from "./source";
-import { useSsh } from "@/store/session/ssh";
 import { revealPanel } from "@/lib/panels/presentation/controller";
 import { api } from "@/lib/api/ipc";
 import { useHosts } from "@/store/hosts/hosts";
@@ -14,7 +13,7 @@ import { usePlugins } from "@/store/plugins";
 import { importForwardingHostCopy } from "@/features/forwarding/data/sources";
 import { hostMenuCommands, runHostMenuCommand } from "@/lib/plugins/hosts/hostMenu";
 import { changeHostColumns } from "@/lib/hosts/columns";
-import { connectHostDirectly } from "@/lib/session/connections/connectHost";
+import { connectHostDirectly, reusableHostSession } from "@/lib/session/connections/connectHost";
 import { copyText } from "@/lib/session/clipboard";
 import { create } from "zustand";
 import i18n from "@/i18n/i18n";
@@ -305,12 +304,7 @@ export async function executeHostPanelCommand(
     case "processes":
     case "monitor":
     case "sftp": {
-      const session = useSsh
-        .getState()
-        .sessions.find(
-          (item) =>
-            item.hostId === host.id && item.purpose !== "forwarding" && item.purpose !== "mounts",
-        );
+      const session = reusableHostSession(host.id);
       if (session) {
         if (command.operation === "processes") useWorkspace.getState().openProcesses(session);
         else if (command.operation === "monitor") useWorkspace.getState().openMonitor(session);
